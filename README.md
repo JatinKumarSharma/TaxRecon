@@ -1,21 +1,137 @@
 # TaxRecon
 
-GST input tax credit (ITC) reconciliation for Indian freelancers and small businesses.
-Full problem analysis, architecture, and the implementation plan live in [`docs/`](docs/).
+GST input tax credit (ITC) reconciliation that shows its work. TaxRecon compares a purchase
+register against a GSTR-2B export and puts every line into a reviewable bucket, with the rule,
+score, flags and raw source rows behind each decision.
 
-Status: pre-alpha, under active development — see the phase tracker in
-[`docs/05-implementation-plan.md`](docs/05-implementation-plan.md).
-Live demo URL: _to be added when the hosted edition ships (P8)_.
+**Live demo:** <https://taxrecon-gamma.vercel.app/> — synthetic ledger at [`/demo`](https://taxrecon-gamma.vercel.app/demo),
+file upload at [`/reconcile`](https://taxrecon-gamma.vercel.app/reconcile).
+
+> This is an engine-only, pre-alpha build and not tax or legal advice. It is a focused demo of
+> the deterministic reconciliation engine, not the full product described in [`docs/`](docs/).
+
+## What is live
+
+| Shipped in the hosted demo | Not shipped yet |
+|---|---|
+| Purchase-register parser: CSV and XLSX | LLM diagnosis and follow-up drafting |
+| GSTR-2B parser: JSON (`b2b` and `cdnr` records) | Accounts, persistence and audit trail |
+| Deterministic matching: T0 exact, T1 key variant, T2 fuzzy | T3 carry-forward, IMS actions and PDF bill parsing |
+| Row-level buckets, explanations, flags and exports | GSTR-2B Excel ingestion |
+| Synthetic demo ledger with reproducible counts | Statutory deadline and interest calculations |
+
+The hosted build is a static React SPA (`frontend/`) plus one stateless Python Vercel Function
+(`api/index.py`) running the real engine in `src/taxrecon/`. Uploaded files are processed in
+memory for a single response; there is no database, login, stored upload, or AI model call. The
+synthetic demo uses invented suppliers, GSTINs and invoices; its parsers, matcher and
+explanations are the same code paths used for uploads.
+
+### API
+
+All errors use one envelope: `{"error": {"code", "message", "details", "request_id"}}`.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/v1/health` | Service status and version |
+| `POST /api/v1/reconcile` | Multipart upload: `register_file` (`.csv` or `.xlsx`), `gstr2b` (`.json`), optional `period` (`YYYY-MM`). 5 MB per file |
+| `GET /api/v1/demo/run` | Run the deterministic synthetic ledger (October 2026) |
+| `GET /api/v1/demo/files/{register.csv\|gstr2b.json}` | Download the synthetic sample inputs |
+| `GET /api/v1/showcase/metrics` | Eval-gate numbers read from the committed report |
+
+## Measured, not asserted
+
+The landing page reads its numbers from `/api/v1/showcase/metrics`, which is generated from the
+committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.json) (measured
+2026-12-28):
+
+- **50** synthetic gold cases, **39** expected register ↔ GSTR-2B pairs
+- **39 / 39** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
+- Gate thresholds: precision ≥ 0.995, recall ≥ 0.97, false matches ≤ 0 — **PASS**
+
+This is an execution-contract check on a small synthetic gold set for matching T0–T2. It does
+not measure tax correctness, real-client accuracy, question quality, or production latency. The
+gold set currently has no diagnosis entries because the diagnosis layer is not built.
+
+### Synthetic demo ledger
+
+`src/taxrecon/demo/fixtures/` holds 15 register lines and 13 GSTR-2B lines for October 2026
+(19 reconciled rows: 7 matched, 2 matched with tax-head difference, 3 open, 3 missing in
+register, 3 ambiguous, 1 RCM excluded; 12 exceptions; ₹89,498.00 taxable value eligible in
+this pass). Regenerate the fixtures byte-for-byte with:
+
+```sh
+python scripts/make_demo_data.py
+```
 
 ## Development
 
-Requires Python 3.12 (uv) and Node 24.
+Requires Python 3.12+ and Node 24. The backend has no runtime service dependencies: no DB, no
+queue, no secrets.
 
 ```sh
-uv sync            # backend deps + dev deps
-make lint          # ruff + frontend lint
-make typecheck     # mypy + frontend typecheck
-make test          # unit tests
-make eval          # deterministic engine eval gate
-make dev           # run the API locally on :8000
+# Backend (from the repo root)
+uv sync                                             # or use system Python with the deps installed
+PYTHONPATH=src python -m uvicorn taxrecon.main:app --host 127.0.0.1 --port 8000
+
+# Frontend (second terminal)
+cd frontend
+npm ci
+npm run dev                                         # http://127.0.0.1:5173, proxies /api to :8000
 ```
+
+Checks (same commands CI runs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
+```sh
+python -m ruff check . && python -m ruff format --check .
+python -m mypy
+PYTHONPATH=src python -m pytest tests -q
+python evals/validate_gold_set.py
+PYTHONPATH=src python -m evals.run_engine_eval --gate
+node scripts/check_docs.mjs
+
+cd frontend && npm run lint && npm run typecheck && npm run build
+```
+
+On Windows, `PYTHONPATH=src` is `$env:PYTHONPATH='src'` in PowerShell, and the local `.venv`
+interpreter may be blocked by Application Control policy; system Python works.
+
+## Deployment
+
+Production runs on Vercel at <https://taxrecon-gamma.vercel.app/>.
+
+- `frontend/` builds to `frontend/dist/` and is served as static files.
+- `api/index.py` exposes the FastAPI app as a Python 3.12 function. Vercel installs Python
+  dependencies from `uv.lock`, so run `uv lock` after changing `pyproject.toml`. The function
+  bundles `src/taxrecon/**` via `includeFiles` in `vercel.json` (code, YAML rules and demo
+  fixtures).
+- `vercel.json` rewrites `/api/(.*)` to the function before the SPA fallback, marks hashed
+  assets immutable, sends `no-store` on API responses, and sets CSP and other security headers.
+  The CSP allows Google Fonts styles/fonts and inline style attributes (used for decorative
+  grids) only.
+
+```sh
+npx --yes vercel@latest deploy --prod --yes
+```
+
+This Vercel deployment intentionally does not implement the Render/Neon/GHCR architecture in
+`docs/02-architecture.md` and `docs/04-deployment-and-editions.md`; see the delivery note in
+[`docs/05-implementation-plan.md`](docs/05-implementation-plan.md).
+
+## Repository map
+
+```text
+api/index.py                 Vercel Python function entry point
+src/taxrecon/engine/         normalisation, GSTIN validation and T0–T2 matching
+src/taxrecon/engine/parsers/ purchase-register CSV/XLSX and GSTR-2B JSON parsers
+src/taxrecon/services/       stateless reconcile orchestration, explanations, summaries
+src/taxrecon/demo/           synthetic fixtures, manifest and showcase metrics
+src/taxrecon/api/            FastAPI routers, error envelope, request IDs
+frontend/src/                React SPA: landing, demo ledger, line detail, upload workspace
+evals/                       gold set v0, validator, eval runner and committed spike report
+scripts/make_demo_data.py    deterministic synthetic fixture generator
+tests/unit/                  backend unit and API tests
+```
+
+## License
+
+Apache-2.0. See [`LICENSE`](LICENSE) and [`SECURITY.md`](SECURITY.md).

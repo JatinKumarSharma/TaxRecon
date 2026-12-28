@@ -1,0 +1,265 @@
+{
+  "gstin": "27AAAPZ1234C1Z2",
+  "fp": "102026",
+  "data": {
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27AAAPZ1234C1Z2",
+          "inv": [
+            {
+              "inum": "INV/0101/26-27",
+              "idt": "2026-10-03",
+              "inv_typ": "B2B",
+              "val": 11800.0,
+              "txval": 10000.0,
+              "itm_det": [
+                {
+                  "txval": 10000.0,
+                  "iamt": 1800.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/0201/26-27",
+              "idt": "2026-10-08",
+              "inv_typ": "B2B",
+              "val": 23600.0,
+              "txval": 20000.0,
+              "itm_det": [
+                {
+                  "txval": 20000.0,
+                  "iamt": 0.0,
+                  "camt": 1800.0,
+                  "samt": 1800.0,
+                  "csamt": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/0402/26-27",
+              "idt": "2026-10-13",
+              "inv_typ": "B2B",
+              "val": 8260.0,
+              "txval": 7000.0,
+              "itm_det": [
+                {
+                  "txval": 7000.0,
+                  "iamt": 1260.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "29BBBQU5678D1Z7",
+          "inv": [
+            {
+              "inum": "INV/0102/26-27",
+              "idt": "2026-10-04",
+              "inv_typ": "B2B",
+              "val": 29500.0,
+              "txval": 25000.0,
+              "itm_det": [
+                {
+                  "txval": 25000.0,
+                  "iamt": 0.0,
+                  "camt": 2250.0,
+                  "samt": 2250.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "07CCCPR9012E1ZS",
+          "inv": [
+            {
+              "inum": "INV/0103/26-27",
+              "idt": "2026-10-05",
+              "inv_typ": "B2B",
+              "val": 4720.0,
+              "txval": 4000.0,
+              "itm_det": [
+                {
+                  "txval": 4000.0,
+                  "iamt": 720.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/0203/26-27",
+              "idt": "2026-10-09",
+              "inv_typ": "B2B",
+              "val": 11800.0,
+              "txval": 9998.0,
+              "itm_det": [
+                {
+                  "txval": 9998.0,
+                  "iamt": 1802.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            },
+            {
+              "inum": "INV/0502/26-27",
+              "idt": "2026-10-18",
+              "inv_typ": "B2B",
+              "val": 2596.0,
+              "txval": 2200.0,
+              "itm_det": [
+                {
+                  "txval": 2200.0,
+                  "iamt": 396.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "33DDDPS3456F1ZM",
+          "inv": [
+            {
+              "inum": "INV-204",
+              "idt": "2026-10-06",
+              "inv_typ": "B2B",
+              "val": 5900.0,
+              "txval": 5000.0,
+              "itm_det": [
+                {
+                  "txval": 5000.0,
+                  "iamt": 900.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "09FFFPU2345H1Z5",
+          "inv": [
+            {
+              "inum": "INV-4127-A2",
+              "idt": "2026-10-07",
+              "inv_typ": "B2B",
+              "val": 14160.0,
+              "txval": 12000.0,
+              "itm_det": [
+                {
+                  "txval": 12000.0,
+                  "iamt": 2160.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "24EEEPT7890G1Z0",
+          "inv": [
+            {
+              "inum": "INV/0601/26-27",
+              "idt": "2026-10-15",
+              "inv_typ": "B2B",
+              "val": 10620.0,
+              "txval": 9000.0,
+              "itm_det": [
+                {
+                  "txval": 9000.0,
+                  "iamt": 1620.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "36HHHPW1234K1ZY",
+          "inv": [
+            {
+              "inum": "INV/0501/26-27",
+              "idt": "2026-10-17",
+              "inv_typ": "B2B",
+              "val": 7670.0,
+              "txval": 6500.0,
+              "itm_det": [
+                {
+                  "txval": 6500.0,
+                  "iamt": 0.0,
+                  "camt": 585.0,
+                  "samt": 585.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "cdnr": [
+        {
+          "ctin": "19GGGPV6789J1Z7",
+          "nt": [
+            {
+              "ntty": "C",
+              "nt_num": "CN/0007/26-27",
+              "nt_dt": "2026-10-10",
+              "val": 1770.0,
+              "txval": 1500.0,
+              "itm_det": [
+                {
+                  "txval": 1500.0,
+                  "iamt": 270.0,
+                  "camt": 0.0,
+                  "samt": 0.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "36HHHPW1234K1ZY",
+          "nt": [
+            {
+              "ntty": "D",
+              "nt_num": "DN/0003/26-27",
+              "nt_dt": "2026-10-11",
+              "val": 2360.0,
+              "txval": 2000.0,
+              "itm_det": [
+                {
+                  "txval": 2000.0,
+                  "iamt": 0.0,
+                  "camt": 180.0,
+                  "samt": 180.0,
+                  "csamt": 0.0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

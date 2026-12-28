@@ -1,6 +1,6 @@
 [project]
 name = "taxrecon"
-version = "0.1.0"
+version = "0.2.0"
 description = "TaxRecon - GST input tax credit reconciliation for Indian freelancers and SMBs"
 readme = "README.md"
 # Plan pins 3.12; the machine's Application Control policy blocks every newly
@@ -15,6 +15,8 @@ dependencies = [
     "pydantic-settings>=2.3",
     "rapidfuzz>=3.9",
     "pyyaml>=6.0",
+    "openpyxl>=3.1",
+    "python-multipart>=0.0.9",
 ]
 
 [dependency-groups]

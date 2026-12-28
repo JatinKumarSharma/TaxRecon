@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.5), transparent 34rem),
+      radial-gradient(circle at 88% 20%, rgba(207, 195, 173, 0.28), transparent 30rem);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: #27407a;
+    color: #fbf8f1;
+  }
+
+  :focus-visible {
+    outline: 2px solid #27407a;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-faint;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-ink bg-ink px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-paper transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-ink/30 bg-paper-raised px-4 py-2.5 font-mono text-xs font-medium uppercase tracking-wider text-ink transition-colors hover:border-ink hover:bg-paper-deep disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-1.5 rounded-sm px-2 py-1.5 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .link-arrow {
+    @apply inline-flex items-center gap-1 font-medium text-indigo underline decoration-indigo/30 underline-offset-4 transition-colors hover:decoration-indigo;
+  }
+
+  .card {
+    @apply rounded-sm border border-rule bg-paper-raised shadow-card;
+  }
+
+  .field-label {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-soft;
+  }
+
+  .ledger-paper {
+    background-color: #fbf8f1;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(2rem - 1px),
+      rgba(22, 35, 29, 0.08) calc(2rem - 1px),
+      rgba(22, 35, 29, 0.08) 2rem
+    );
+  }
+
+  .rule-dashed {
+    background-image: linear-gradient(to right, #cfc3ad 50%, transparent 50%);
+    background-size: 8px 1px;
+    background-repeat: repeat-x;
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Engine match spike",
+  "measured_on": "2026-12-28",
+  "source_report": "evals/reports/engine-spike.json",
+  "gold_set": {
+    "file": "evals/gold_set/gold-v0.jsonl",
+    "cases": 50,
+    "expected_pairs": 39,
+    "kind": "Synthetic match cases; no diagnosis entries yet"
+  },
+  "matching": {
+    "matched_pairs": 39,
+    "expected_pairs": 39,
+    "wrong_pairs": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_matches": 0,
+    "gate_pass": true,
+    "gates": {
+      "precision_min": 0.995,
+      "recall_min": 0.97,
+      "false_matches_max": 0
+    }
+  },
+  "scope": {
+    "shipped": [
+      "Purchase-register parser: CSV and XLSX",
+      "GSTR-2B parser: JSON",
+      "Deterministic matching: T0 exact, T1 key variant, T2 fuzzy",
+      "Row-level buckets, explanations, flags and exports",
+      "Synthetic demo ledger with reproducible counts"
+    ],
+    "not_shipped": [
+      "LLM diagnosis and follow-up drafting (no diagnosis gold set yet)",
+      "Accounts, persistence and audit trail",
+      "T3 carry-forward, IMS actions and PDF bill parsing",
+      "GSTR-2B Excel ingestion",
+      "Statutory deadline and interest calculations"
+    ]
+  }
+}

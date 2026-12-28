@@ -1,6 +1,6 @@
 # TaxRecon — Implementation Plan and Progress Tracker
 
-**Status:** ready to build (living tracker) · **Plan version:** 1.1 (free-only hosted edition, ADR-0004/0005 revised, ADR-0014/0015 added) · **Last updated:** 2026-12-27
+**Status:** building — P0 in progress; engine-only Vercel demo live (living tracker) · **Plan version:** 1.1 (free-only hosted edition, ADR-0004/0005 revised, ADR-0014/0015 added) · **Last updated:** 2026-12-29
 **Companion docs:** [`01-problem-landscape-and-differentiation.md`](./01-problem-landscape-and-differentiation.md) (problem, market) · [`02-architecture.md`](./02-architecture.md) (core architecture, ADR-0001–0003) · [`03-llm-providers-and-model-compatibility.md`](./03-llm-providers-and-model-compatibility.md) (models, key flow, gate) · [`04-deployment-and-editions.md`](./04-deployment-and-editions.md) (hosted demo and self-host editions)
 
 > This is the one document that records **where the build is**. Every task has an ID, a deliverable, an acceptance check and a status. Docs 01–04 say what the product is; this document says in what order it gets built, to what definition of done, and how it is deployed, rolled back and tracked.
@@ -1203,14 +1203,14 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | ID | Task | Deliverable | Done when | Est. | Status |
 |---|---|---|---|---|---|
-| P0-01 | Repo tooling baseline | `pyproject.toml`, `uv.lock`, ruff/mypy/pytest config, `Makefile`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.nvmrc` | `uv run ruff check`, `uv run mypy`, `uv run pytest` pass on a placeholder test; `make lint` exits 0 | 0.5 | ◐ — 2026-12-28: ruff check + ruff format --check pass, pytest passes (system Python 3.14 + PYTHONPATH=src; uv/local venv blocked by machine policy, os error 4551); mypy cannot run on this machine (policy blocks its DLL) — covered by CI |
+| P0-01 | Repo tooling baseline | `pyproject.toml`, `uv.lock`, ruff/mypy/pytest config, `Makefile`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.nvmrc` | `uv run ruff check`, `uv run mypy`, `uv run pytest` pass on a placeholder test; `make lint` exits 0 | 0.5 | ☑ (2026-12-29) ruff check + ruff format --check pass, mypy passes (26 source files), pytest passes (55 tests) using system Python 3.14 + `PYTHONPATH=src`; local `.venv` interpreter is blocked by machine policy (os error 4551), so `uv run`/`make` were not used locally; CI uses `uv sync`; `uv.lock` regenerated with the backend deps and Python 3.12.16 |
 | P0-02 | App skeleton | `src/taxrecon/main.py`, `config.py`, JSON logging with redaction filter, request-id middleware, error envelope, `GET /api/v1/health` | tests: health 200; error envelope shape; a planted secret in a log message comes out redacted | 1 | ☑ (2026-12-28) `tests/unit/test_app_skeleton.py`: health 200, X-Request-Id echo/generate, 404 envelope, domain error envelope, secret redaction; 6 tests pass |
 | P0-03 | Frontend scaffold | `frontend/` Vite + React + TS + Tailwind, eslint, vitest, router with placeholder Landing | `npm ci`, `tsc --noEmit`, `npm run build` produce `frontend/dist/index.html` | 0.5 | ☑ (2026-12-28) `npm ci`, `npm run typecheck` (tsc -b --noEmit, 0 errors), `npm run lint` (0 warnings), `npm run build` → `frontend/dist/index.html` (160.08 kB js). vitest deferred to first component test (P1) |
 | P0-04 | CI skeleton | `.github/workflows/ci.yml` (backend + frontend + contract jobs), actionlint | workflow lints clean and the first run is green | 0.5 | ◐ — actionlint clean (docker rhysd/actionlint, 2026-12-28); first green run pending first push (no GitHub remote yet) |
 | P0-05 | Gold-set format and labelling guide | `evals/gold_set/schema.json`, `LABELLING.md`, validator | validator accepts a sample line and rejects three bad lines (tests) | 0.5 | ◐ — validator runs: `GOLD SET OK` on 50 cases (2026-12-28); negative-case tests not yet added |
 | P0-06 | Gold set v0 (50 entries) | `evals/gold_set/gold-v0.jsonl`: 25 match pairs (T0/T1/T2), 20 diagnosis entries across labels, 5 `insufficient_evidence`; entries are invented/synthetic | validator passes; counts printed; owner has reviewed the labelling rules in `LABELLING.md` | 1 | ◐ — 50 synthetic match cases (39 expected pairs + 11 trap/no-match cases: duplicate-2B ambiguity, GSTIN typo, date window, doc-type); diagnosis entries (20 + 5 insufficient_evidence) not yet added; owner review of LABELLING.md pending |
 | P0-07 | Match spike | `engine/gstin.py`, `normalise.py`, `money.py`, T0–T2 in `matching.py`; `evals/run_engine_eval.py`; `evals/baseline/excel_key_normalised.py` | `evals/reports/engine-spike.json` committed: T0/T1 precision 100%, false-match 0, overall recall ≥ 95% on gold-v0 (or an ADR row explains a changed bar); baseline co | 1.5 | ◐ — 2026-12-28: `evals/reports/engine-spike.json` — 39/39 expected pairs matched, precision 1.0, recall 1.0, false-match 0, gate pass; engine unit tests pass (ruff clean, mypy pending CI). Baseline script `evals/baseline/excel_key_normalised.py` not yet written |
-| P0-08 | Project docs baseline | `LICENSE` (Apache-2.0), `README.md` (what it is, status, live URL placeholder), `SECURITY.md` | doc link check passes; README states the project is pre-release | 0.5 | ☐ |
+| P0-08 | Project docs baseline | `LICENSE` (Apache-2.0), `README.md` (what it is, status, live URL placeholder), `SECURITY.md` | doc link check passes; README states the project is pre-release | 0.5 | ☑ (2026-12-29) `README.md` states engine-only pre-alpha scope, live URL, API, measured eval numbers and honest shipped/not-shipped lists; `LICENSE` (Apache-2.0) and `SECURITY.md` present; `node scripts/check_docs.mjs` passes |
 | P0-09 | Free-tier hosting spike (riskiest infrastructure assumption) | Throwaway Render free web service (image from GHCR, image-backed) + throwaway Neon free project + private HF dataset: measure cold start and wake after ≥ 15 min idle, deploy by digest through the deploy hook (`imgURL=@sha256:…`), Postgres-backed `/ready`, `pg_dump` + HF upload timing, and read the included bandwidth from the Render dashboard | note committed in `docs/06-operations-runbook.md` (or `evals/reports/hosting-spike.md`): wake to `/ready` ≤ 2 min, deploy by digest works (or the R17 fallback is recorded), included bandwidth confirmed; ADR-0004/0015 confirmed or amended before P8 | 0.75 | ☐ |
 
 ### Phase P1 — Recon core (Milestone M1)
@@ -1400,7 +1400,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | Phase | Milestone | Tasks | ☑ Done | ◐ In progress | ☐ Not started | Est. sessions |
 |---|---|---|---|---|---|---|
-| P0 Foundations and spike | M0 | 9 | 3 | 5 | 1 | 6.75 |
+| P0 Foundations and spike | M0 | 9 | 4 | 4 | 1 | 6.75 |
 | P1 Recon core | M1 | 10 | 0 | 0 | 10 | 11.25 |
 | P2 Model access layer | M2 | 8 | 0 | 0 | 8 | 7.5 |
 | P3 Compatibility gate | M3 | 5 | 0 | 0 | 5 | 3.5 |
@@ -1412,9 +1412,11 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | P7 Packaging and self-host | M7 | 7 | 0 | 0 | 7 | 6.25 |
 | P8 Hosted deployment and go-live | M8 | 10 | 0 | 0 | 10 | 7.75 |
 | P9 After launch | M9 | 7 | 0 | 0 | 7 | 8.5 |
-| **Total** | | **89** | **0** | **0** | **89** | **84.25** |
+| **Total** | | **89** | **4** | **4** | **81** | **84.25** |
 
-**Current position:** P0 in progress (2026-12-28, second pass): P0-02 and P0-03 done and verified; P0-01 verified except mypy (blocked on this machine — policy blocks its DLL), P0-04 actionlint clean, P0-05/06 validator + 50 match cases pass, P0-07 eval gate passes (39/39 pairs, precision 1.0, recall 1.0, 0 false matches) with the spike report committed. Still open before M0: baseline script for P0-07, negative-case tests for P0-05, 25 diagnosis entries for P0-06, first green CI run (needs push), mypy in CI, and P0-09 (hosting spike, needs owner accounts: Render, Neon, Hugging Face).
+**Delivery note (2026-12-29):** a focused **engine-only demo** is live at <https://taxrecon-gamma.vercel.app/> (static React SPA + one stateless Python Vercel Function). It ships reconciliation T0–T2 on CSV/XLSX purchase registers and GSTR-2B JSON, a synthetic October 2026 demo ledger, row-level explanations/flags, flagged-CSV and JSON exports, and read-only eval metrics. It does **not** implement the Render/Neon/GHCR architecture in §2.1: there is no database, auth, persistence, AI diagnosis layer, hosted LLM key, or scheduled backup. `uv.lock` now carries the backend dependencies actually used by the Vercel build. This delivery note is not a status change for P1–P8 tasks; their plan criteria remain unmet.
+
+**Current position:** P0 in progress (2026-12-29): P0-01, P0-02, P0-03 and P0-08 done and verified; P0-04 actionlint clean, P0-05/06 validator + 50 match cases pass, P0-07 eval gate passes (39/39 pairs, precision 1.0, recall 1.0, 0 false matches) with the spike report committed. Still open before M0: baseline script for P0-07, negative-case tests for P0-05, 25 diagnosis entries for P0-06, first green CI run (needs GitHub push), and P0-09 (hosting spike; the plan's Render/Neon/HF accounts were not used because the live demo was deployed to Vercel instead).
 
 **Next 11 tasks in order of work**
 

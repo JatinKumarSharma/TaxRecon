@@ -7,6 +7,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 
+from taxrecon.engine.gstin import is_valid as gstin_is_valid
 from taxrecon.engine.gstin import pan as gstin_pan
 from taxrecon.engine.gstin import state_code
 
@@ -42,6 +43,10 @@ class InvoiceLine:
     state: str | None = None
     is_duplicate: bool = False
     period: str = ""
+    # Evidence/provenance kept from the parsed source row (never used in arithmetic).
+    source_row: int = 0
+    party_name: str = ""
+    raw: dict[str, object] = field(default_factory=dict)
 
 
 def normalise_invoice_no(raw: str) -> str:
@@ -121,7 +126,12 @@ def key_variants(key: str) -> list[str]:
         "-".join(both) or key,
     ]
     seen: set[str] = set()
-    return [v for v in variants if not (v in seen or seen.add(v))]
+    unique: list[str] = []
+    for variant in variants:
+        if variant not in seen:
+            seen.add(variant)
+            unique.append(variant)
+    return unique
 
 
 def period_of(iso_date: str) -> str:
@@ -153,7 +163,7 @@ def build_line(**kwargs: object) -> InvoiceLine:
     line.invoice_key = invoice_key_from_norm(line.invoice_no_norm)
     line.invoice_key_variants = key_variants(line.invoice_key)
     g = line.gstin.upper()
-    line.gstin_valid = len(g) == 15 and state_code(g) is not None
+    line.gstin_valid = gstin_is_valid(g)
     line.pan = gstin_pan(g)
     line.state = state_code(g)
     line.period = period_of(line.invoice_date)

@@ -1,0 +1,27 @@
+{
+  "org_name": "Demo — Sharma Textiles & Trading (synthetic)",
+  "period": "2026-10",
+  "generated_by": "scripts/make_demo_data.py",
+  "note": "Synthetic data: suppliers, GSTINs, invoices and amounts are invented.",
+  "expected": {
+    "register_rows_accepted": 15,
+    "gstr2b_rows_accepted": 13,
+    "rows": 19,
+    "bucket_counts": {
+      "matched": 7,
+      "matched_with_diff": 2,
+      "open": 3,
+      "missing": 3,
+      "ambiguous": 3,
+      "rcm": 1
+    },
+    "tier_counts": {
+      "t0": 7,
+      "t1": 1,
+      "t2": 1
+    },
+    "exception_count": 12,
+    "eligible_taxable_paise": 8949800,
+    "same_pan_rows": 2
+  }
+}
