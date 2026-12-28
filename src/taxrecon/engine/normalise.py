@@ -9,7 +9,6 @@ from datetime import date
 
 from taxrecon.engine.gstin import pan as gstin_pan
 from taxrecon.engine.gstin import state_code
-from taxrecon.engine.money import parse_money_paise
 
 ALPHA_RUN_RE = re.compile(r"[A-Z]+")
 DIGIT_RUN_RE = re.compile(r"[0-9]+")
@@ -56,36 +55,47 @@ def _segments(key: str) -> list[str]:
     return re.findall(r"[A-Z]+|[0-9]+", key)
 
 
-def _is_fy_pair(a: str, b: str) -> bool:
-    return len(a) == 2 and len(b) == 2 and b.isdigit() and a.isdigit() and int(b) == int(a) + 1
+def _is_fy_pair(yy: str, yy_next: str) -> bool:
+    return (
+        len(yy) == 2
+        and len(yy_next) == 2
+        and yy.isdigit()
+        and yy_next.isdigit()
+        and int(yy_next) == int(yy) + 1
+    )
 
 
-def _strip_trailing_fy(segs: list[str]) -> list[str]:
-    """Strip a trailing FY-style segment: 4+ digits forming YY+YY, or a trailing
-    pair of 2-digit segments where the second is first+1 (e.g. 26 / 27)."""
-    if len(segs) >= 2 and segs[-1].isdigit() and segs[-2].isdigit():
-        two = segs[-2][-2:] + segs[-1][-2:] if len(segs[-1]) == 2 else None
-        if two and _is_fy_pair(two[:2], two[2:]):
-            return segs[:-2]
-    if len(segs) >= 1 and segs[-1].isdigit() and len(segs[-1]) >= 4:
-        tail = segs[-1][-4:]
-        if _is_fy_pair(tail[:2], tail[2:]):
-            return segs[:-1]
-    return segs
+def _fy_tail_len(digits: str) -> int:
+    """Length of a trailing FY-style run: YYYY+YY (202627) or YY+YY (2627)."""
+    if len(digits) >= 6:
+        t = digits[-6:]
+        if t[:2] in {"19", "20"} and _is_fy_pair(t[2:4], t[4:6]):
+            return 6
+    if len(digits) >= 4:
+        t = digits[-4:]
+        if _is_fy_pair(t[:2], t[2:]):
+            return 4
+    return 0
 
 
 def invoice_key_from_norm(norm: str, noise: frozenset[str] = NOISE_TOKENS) -> str:
     segs = _segments(norm)
     meaningful = [s for s in segs if s not in noise] or segs
-    stripped = _strip_trailing_fy(meaningful)
-    if not stripped:  # everything was FY/noise: keep the normalised number
-        stripped = [norm] if norm else ["-"]
-    out = []
-    for seg in stripped:
-        if seg.isdigit():
-            seg = seg.lstrip("0") or "0"
-        out.append(seg)
-    return "-".join(out) if out else norm
+    out = list(meaningful)
+    if out and out[-1].isdigit():
+        cut = _fy_tail_len(out[-1])
+        if cut:
+            rest = out[-1][:-cut]
+            if rest:
+                out[-1] = rest
+            elif len(out) > 1:
+                out.pop()
+                if out and out[-1] == "FY":
+                    out.pop()
+    if not out:  # everything was FY/noise: keep the number as-is
+        out = meaningful
+    tokens = [s.lstrip("0") or "0" if s.isdigit() else s for s in out]
+    return "-".join(tokens) if tokens else norm
 
 
 def key_variants(key: str) -> list[str]:
@@ -95,7 +105,11 @@ def key_variants(key: str) -> list[str]:
     while without_leading_alpha and without_leading_alpha[0].isalpha():
         without_leading_alpha = without_leading_alpha[1:]
     without_trailing_alpha = list(segs)
-    while without_trailing_alpha and without_trailing_alpha[-1].isalpha() and len(without_trailing_alpha) > 1:
+    while (
+        without_trailing_alpha
+        and without_trailing_alpha[-1].isalpha()
+        and len(without_trailing_alpha) > 1
+    ):
         without_trailing_alpha = without_trailing_alpha[:-1]
     both = without_leading_alpha
     while both and both[-1].isalpha() and len(both) > 1:

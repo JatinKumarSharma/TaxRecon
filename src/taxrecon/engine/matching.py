@@ -109,15 +109,13 @@ def _t0(a: InvoiceLine, b: InvoiceLine) -> bool:
 def _t1(a: InvoiceLine, b: InvoiceLine, tol: int) -> int | None:
     if a.gstin.upper() != b.gstin.upper() or a.doc_type != b.doc_type:
         return None
-    av, bv = set(a.invoice_key_variants[1:]), set(b.invoice_key_variants[1:])
-    shared = av & bv
-    if not shared or not _within(a.total_paise, b.total_paise, tol):
+    if not _within(a.total_paise, b.total_paise, tol):
         return None
-    shared_sorted = sorted(shared)
-    for idx, v in enumerate(a.invoice_key_variants[1:], start=2):
-        if v in shared:
+    b_variants = set(b.invoice_key_variants)
+    for idx, variant in enumerate(a.invoice_key_variants, start=1):
+        if variant in b_variants:
             return idx
-    return 2
+    return None
 
 
 def _t2_score(a: InvoiceLine, b: InvoiceLine, t: MatchThresholds) -> tuple[float, str] | None:
@@ -170,34 +168,72 @@ def match(
             if t2 is not None and t2[0] >= t.t2_min_score:
                 candidates.append((a.line_id, b.line_id, 2, round(t2[0], 4), t2[1]))
 
-    candidates.sort(key=lambda c: (c[2], -c[3], c[0], c[1]))
+    reg_by_id = {ln.line_id: ln for ln in active_register}
+    two_by_id = {ln.line_id: ln for ln in gstr2b}
+    free_reg = set(reg_by_id)
+    free_2b = set(two_by_id)
+    ambiguous: set[str] = set()
+    pairs: list[tuple[str, str, int, float, str]] = []
 
-    accepted_by_reg: dict[str, list] = {}
-    accepted_by_2b: dict[str, list] = {}
-    for c in candidates:
-        if len(accepted_by_reg.get(c[0], [])) < 2:
-            accepted_by_reg.setdefault(c[0], []).append(c)
-        if len(accepted_by_2b.get(c[1], [])) < 2:
-            accepted_by_2b.setdefault(c[1], []).append(c)
-
-    ambiguous_2b = {two_id for two_id, accepts in accepted_by_2b.items() if len(accepts) >= 2}
-
-    used_2b: set[str] = set()
-    for reg_id, accepts in accepted_by_reg.items():
-        if len(accepts) >= 2:
-            outcomes[reg_id] = MatchOutcome(bucket="ambiguous", notes=["multiple_candidates"])
-            for c in accepts:
-                if c[1] not in used_2b:
-                    outcomes[c[1]] = MatchOutcome(bucket="ambiguous", notes=["multiple_candidates"])
-                    used_2b.add(c[1])
+    for tier in (0, 1, 2):
+        tier_edges = [
+            c for c in candidates if c[2] == tier and c[0] in free_reg and c[1] in free_2b
+        ]
+        if not tier_edges:
             continue
-        tier, score, method = accepts[0][2], accepts[0][3], accepts[0][4]
-        two_id = accepts[0][1]
-        if two_id in used_2b or two_id in ambiguous_2b:
-            continue
-        a = next(x for x in active_register if x.line_id == reg_id)
-        b = next(x for x in gstr2b if x.line_id == two_id)
-        used_2b.add(two_id)
+        seeds: set[str] = set()
+        if tier == 2:
+            by_line: dict[str, list] = {}
+            for c in tier_edges:
+                by_line.setdefault(c[0], []).append(c)
+                by_line.setdefault(c[1], []).append(c)
+            accepted_top: dict[str, str] = {}
+            for line, es in by_line.items():
+                es.sort(key=lambda c: (-c[3], c[0], c[1]))
+                if len(es) == 1 or es[0][3] - es[1][3] >= t.t2_margin:
+                    top = es[0]
+                    accepted_top[line] = top[1] if line == top[0] else top[0]
+                else:
+                    seeds.add(line)
+            edges = [
+                c
+                for c in tier_edges
+                if accepted_top.get(c[0]) == c[1] and accepted_top.get(c[1]) == c[0]
+            ]
+        else:
+            edges = tier_edges
+            deg: dict[str, int] = {}
+            for c in tier_edges:
+                deg[c[0]] = deg.get(c[0], 0) + 1
+                deg[c[1]] = deg.get(c[1], 0) + 1
+            seeds |= {n for n, d in deg.items() if d >= 2}
+
+        adj: dict[str, set[str]] = {}
+        for c in tier_edges:
+            adj.setdefault(c[0], set()).add(c[1])
+            adj.setdefault(c[1], set()).add(c[0])
+        comp: set[str] = set(seeds)
+        frontier = list(seeds)
+        while frontier:
+            node = frontier.pop()
+            for nb in adj.get(node, ()):
+                if nb not in comp:
+                    comp.add(nb)
+                    frontier.append(nb)
+        ambiguous |= comp
+
+        for c in sorted(edges, key=lambda c: (c[2], -c[3], c[0], c[1])):
+            if c[0] in comp or c[1] in comp:
+                continue
+            if c[0] in free_reg and c[1] in free_2b:
+                pairs.append((c[0], c[1], c[2], c[3], c[4]))
+                free_reg.discard(c[0])
+                free_2b.discard(c[1])
+        free_reg -= comp
+        free_2b -= comp
+
+    for reg_id, two_id, tier, score, method in pairs:
+        a, b = reg_by_id[reg_id], two_by_id[two_id]
         head_diff = _tax_head_diff(a, b, t.tax_head_tolerance_paise)
         if head_diff is None:
             outcomes[reg_id] = MatchOutcome(
@@ -225,6 +261,8 @@ def match(
                 tax_diff={k: -v for k, v in head_diff.items()},
                 eligible_paise=_eligible(a, b),
             )
+    for line_id in ambiguous:
+        outcomes[line_id] = MatchOutcome(bucket="ambiguous", notes=["multiple_candidates"])
 
     for ln in active_register:
         if ln.line_id not in outcomes:

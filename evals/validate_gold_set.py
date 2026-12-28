@@ -9,11 +9,12 @@ from pathlib import Path
 import jsonschema
 
 HERE = Path(__file__).resolve().parent
+GOLD_SET_DIR = HERE / "gold_set"
 
 
 def validate(path: Path | None = None) -> tuple[bool, list[str]]:
-    schema = json.loads((HERE / "schema.json").read_text(encoding="utf-8"))
-    gold = path or HERE / "gold-v0.jsonl"
+    schema = json.loads((GOLD_SET_DIR / "schema.json").read_text(encoding="utf-8"))
+    gold = path or GOLD_SET_DIR / "gold-v0.jsonl"
     errors: list[str] = []
     names: set[str] = set()
     for i, line in enumerate(gold.read_text(encoding="utf-8").splitlines(), 1):

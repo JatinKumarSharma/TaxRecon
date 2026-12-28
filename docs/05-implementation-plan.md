@@ -600,9 +600,12 @@ This implements doc 03. One internal interface (`llm/base.py`):
 ```python
 class LLMProvider(Protocol):
     name: str
-    async def complete(self, req: LLMRequest) -> LLMResponse: ...   # messages, json_schema, max_tokens, temperature, timeout
-    async def list_models(self) -> list[str]: ...                    # where the provider exposes it
-    async def health(self) -> ProviderHealth: ...                    # key valid, reachable, quota left (best effort)
+
+    async def complete(
+        self, req: LLMRequest
+    ) -> LLMResponse: ...  # messages, json_schema, max_tokens, temperature, timeout
+    async def list_models(self) -> list[str]: ...  # where the provider exposes it
+    async def health(self) -> ProviderHealth: ...  # key valid, reachable, quota left (best effort)
 ```
 
 `LLMRequest` / `LLMResponse` are plain dataclasses: model id, messages, JSON schema, max output tokens, temperature; response carries text, parsed JSON (if valid), `input_tokens`, `output_tokens`, `finish_reason`, `latency_ms`, `raw`. Adapters never log headers or keys; `llm/redact.py` scrubs any string matching a configured key before it reaches a log, an error message, an `agent_runs` row or the audit log.
@@ -1200,13 +1203,13 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | ID | Task | Deliverable | Done when | Est. | Status |
 |---|---|---|---|---|---|
-| P0-01 | Repo tooling baseline | `pyproject.toml`, `uv.lock`, ruff/mypy/pytest config, `Makefile`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.nvmrc` | `uv run ruff check`, `uv run mypy`, `uv run pytest` pass on a placeholder test; `make lint` exits 0 | 0.5 | ◐ — files written (2026-12-28); pip/venv blocked by machine policy (os error 4551), checks pending install approval |
-| P0-02 | App skeleton | `src/taxrecon/main.py`, `config.py`, JSON logging with redaction filter, request-id middleware, error envelope, `GET /api/v1/health` | tests: health 200; error envelope shape; a planted secret in a log message comes out redacted | 1 | ◐ — code + `tests/unit/test_app_skeleton.py` written; pytest run blocked (install approval) |
+| P0-01 | Repo tooling baseline | `pyproject.toml`, `uv.lock`, ruff/mypy/pytest config, `Makefile`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.nvmrc` | `uv run ruff check`, `uv run mypy`, `uv run pytest` pass on a placeholder test; `make lint` exits 0 | 0.5 | ◐ — 2026-12-28: ruff check + ruff format --check pass, pytest passes (system Python 3.14 + PYTHONPATH=src; uv/local venv blocked by machine policy, os error 4551); mypy cannot run on this machine (policy blocks its DLL) — covered by CI |
+| P0-02 | App skeleton | `src/taxrecon/main.py`, `config.py`, JSON logging with redaction filter, request-id middleware, error envelope, `GET /api/v1/health` | tests: health 200; error envelope shape; a planted secret in a log message comes out redacted | 1 | ☑ (2026-12-28) `tests/unit/test_app_skeleton.py`: health 200, X-Request-Id echo/generate, 404 envelope, domain error envelope, secret redaction; 6 tests pass |
 | P0-03 | Frontend scaffold | `frontend/` Vite + React + TS + Tailwind, eslint, vitest, router with placeholder Landing | `npm ci`, `tsc --noEmit`, `npm run build` produce `frontend/dist/index.html` | 0.5 | ☑ (2026-12-28) `npm ci`, `npm run typecheck` (tsc -b --noEmit, 0 errors), `npm run lint` (0 warnings), `npm run build` → `frontend/dist/index.html` (160.08 kB js). vitest deferred to first component test (P1) |
 | P0-04 | CI skeleton | `.github/workflows/ci.yml` (backend + frontend + contract jobs), actionlint | workflow lints clean and the first run is green | 0.5 | ◐ — actionlint clean (docker rhysd/actionlint, 2026-12-28); first green run pending first push (no GitHub remote yet) |
-| P0-05 | Gold-set format and labelling guide | `evals/gold_set/schema.json`, `LABELLING.md`, validator | validator accepts a sample line and rejects three bad lines (tests) | 0.5 | ◐ — schema, `LABELLING.md`, `evals/validate_gold_set.py` written; negative-case test blocked (test-file approval) |
-| P0-06 | Gold set v0 (50 entries) | `evals/gold_set/gold-v0.jsonl`: 25 match pairs (T0/T1/T2), 20 diagnosis entries across labels, 5 `insufficient_evidence`; entries are invented/synthetic | validator passes; counts printed; owner has reviewed the labelling rules in `LABELLING.md` | 1 | ◐ — 50 synthetic match cases written via `evals/gold_set/make_gold_v0.py` (unique names verified); 25 diagnosis entries not yet added (P0-06 scope: add before M0 exit); owner review of LABELLING.md pending |
-| P0-07 | Match spike | `engine/gstin.py`, `normalise.py`, `money.py`, T0–T2 in `matching.py`; `evals/run_engine_eval.py`; `evals/baseline/excel_key_normalised.py` | `evals/reports/engine-spike.json` committed: T0/T1 precision 100%, false-match 0, overall recall ≥ 95% on gold-v0 (or an ADR row explains a changed bar); baseline co | 1.5 | ◐ — engine (gstin/money/normalise/matching T0–T2) + `run_engine_eval.py` written; eval run + spike report blocked (install approval) |
+| P0-05 | Gold-set format and labelling guide | `evals/gold_set/schema.json`, `LABELLING.md`, validator | validator accepts a sample line and rejects three bad lines (tests) | 0.5 | ◐ — validator runs: `GOLD SET OK` on 50 cases (2026-12-28); negative-case tests not yet added |
+| P0-06 | Gold set v0 (50 entries) | `evals/gold_set/gold-v0.jsonl`: 25 match pairs (T0/T1/T2), 20 diagnosis entries across labels, 5 `insufficient_evidence`; entries are invented/synthetic | validator passes; counts printed; owner has reviewed the labelling rules in `LABELLING.md` | 1 | ◐ — 50 synthetic match cases (39 expected pairs + 11 trap/no-match cases: duplicate-2B ambiguity, GSTIN typo, date window, doc-type); diagnosis entries (20 + 5 insufficient_evidence) not yet added; owner review of LABELLING.md pending |
+| P0-07 | Match spike | `engine/gstin.py`, `normalise.py`, `money.py`, T0–T2 in `matching.py`; `evals/run_engine_eval.py`; `evals/baseline/excel_key_normalised.py` | `evals/reports/engine-spike.json` committed: T0/T1 precision 100%, false-match 0, overall recall ≥ 95% on gold-v0 (or an ADR row explains a changed bar); baseline co | 1.5 | ◐ — 2026-12-28: `evals/reports/engine-spike.json` — 39/39 expected pairs matched, precision 1.0, recall 1.0, false-match 0, gate pass; engine unit tests pass (ruff clean, mypy pending CI). Baseline script `evals/baseline/excel_key_normalised.py` not yet written |
 | P0-08 | Project docs baseline | `LICENSE` (Apache-2.0), `README.md` (what it is, status, live URL placeholder), `SECURITY.md` | doc link check passes; README states the project is pre-release | 0.5 | ☐ |
 | P0-09 | Free-tier hosting spike (riskiest infrastructure assumption) | Throwaway Render free web service (image from GHCR, image-backed) + throwaway Neon free project + private HF dataset: measure cold start and wake after ≥ 15 min idle, deploy by digest through the deploy hook (`imgURL=@sha256:…`), Postgres-backed `/ready`, `pg_dump` + HF upload timing, and read the included bandwidth from the Render dashboard | note committed in `docs/06-operations-runbook.md` (or `evals/reports/hosting-spike.md`): wake to `/ready` ≤ 2 min, deploy by digest works (or the R17 fallback is recorded), included bandwidth confirmed; ADR-0004/0015 confirmed or amended before P8 | 0.75 | ☐ |
 
@@ -1397,7 +1400,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | Phase | Milestone | Tasks | ☑ Done | ◐ In progress | ☐ Not started | Est. sessions |
 |---|---|---|---|---|---|---|
-| P0 Foundations and spike | M0 | 9 | 1 | 7 | 1 | 6.75 |
+| P0 Foundations and spike | M0 | 9 | 3 | 5 | 1 | 6.75 |
 | P1 Recon core | M1 | 10 | 0 | 0 | 10 | 11.25 |
 | P2 Model access layer | M2 | 8 | 0 | 0 | 8 | 7.5 |
 | P3 Compatibility gate | M3 | 5 | 0 | 0 | 5 | 3.5 |
@@ -1411,7 +1414,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | P9 After launch | M9 | 7 | 0 | 0 | 7 | 8.5 |
 | **Total** | | **89** | **0** | **0** | **89** | **84.25** |
 
-**Current position:** P0 in progress (2026-12-28): P0-03 done and verified (frontend build/typecheck/lint), P0-04 actionlint clean; P0-01/02/05/06/07 code written but their Python checks and the eval run are blocked — this machine's Application Control policy blocks new venv interpreters and pip installs (os error 4551), and test-file additions await approval. Next actions: approve the dev-deps install, run pytest + the eval gate, add the 25 diagnosis entries to gold-v0, then P0-09 (hosting spike, needs owner accounts).
+**Current position:** P0 in progress (2026-12-28, second pass): P0-02 and P0-03 done and verified; P0-01 verified except mypy (blocked on this machine — policy blocks its DLL), P0-04 actionlint clean, P0-05/06 validator + 50 match cases pass, P0-07 eval gate passes (39/39 pairs, precision 1.0, recall 1.0, 0 false matches) with the spike report committed. Still open before M0: baseline script for P0-07, negative-case tests for P0-05, 25 diagnosis entries for P0-06, first green CI run (needs push), mypy in CI, and P0-09 (hosting spike, needs owner accounts: Render, Neon, Hugging Face).
 
 **Next 11 tasks in order of work**
 
@@ -1570,6 +1573,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | 2026-12-27 | Plan v1.0 written: decisions ADR-0004–0013, 12 phases, 88 tasks, dashboard initialised (all `☐`). |
 | 2026-12-27 | Plan v1.1: free-only hosted edition. ADR-0004 revised (Render free web service + Neon free Postgres, no disk); ADR-0005 revised (owner's Groq key on the free plan; request/token quotas; precomputed demo diagnoses); ADR-0008 amended (lease-based jobs, worker awake-only); ADR-0014 added (all hosted state in Neon; nightly encrypted dump to a private HF dataset); ADR-0015 added (GHCR digest → Render deploy hook; ops CLI from the operator machine). §2 diagram, §10.3–10.4, §11.4, §13.4, §14–§17 rewritten; P0-09 hosting spike added; P6c/P8 tasks, dashboard (89 tasks, 84.25 sessions), checklist, risks R1/R5/R6/R9/R10/R13/R14 and new R15–R20, out-of-scope rows, open questions Q1–Q15 and owner needs updated. |
 | 2026-12-28 | P0 build started. Local LoRA fine-tuning dropped at owner decision (2026-12-28) — learning happens through deterministic correction memory and org-specific rules instead; row added to §24 out-of-scope. Written: repo tooling (pyproject/uv/Makefile), app skeleton (config, JSON logging with redaction, request-id middleware, error envelope, health), frontend scaffold (Vite React TS Tailwind; typecheck/lint/build green), CI workflow (actionlint clean), gold-set schema + labelling guide + validator + generator, 50 synthetic match cases (gold-v0), deterministic engine (gstin check-digit, money→paise, invoice-key normalisation with variants, T0–T2 matcher), engine eval runner with gates. P0-03 marked done; P0-01/02/05/06/07 written but checks blocked on this machine (Application Control blocks new venv interpreters and pip installs, os error 4551); P0-09 needs owner accounts (Render, Neon, Hugging Face). |
+| 2026-12-28 | P0 checks run (second pass). Fixed: 404/HTTP errors now use the error envelope; invoice_key strips trailing FY runs inside a digit run (INV/0027/26-27 → 27, INV/0101/26-27 → 101 per §7.1); T1 compares full variant lists; matcher resolves ambiguity per tier on both sides with the T2 margin rule and promotes connected lines to ambiguous; gold schema/eval accept tax-head fields and matched_with_diff; eval counts unexpected pairs as false matches; gold-v0 GSTINs fixed to 15 chars; five mislabelled gold cases corrected to match plan rules (duplicate-2B → ambiguous, GSTIN typo → never auto-accepted, tax-head diff with explicit heads, date-window case made non-T0). Results: pytest 33 passed; ruff check + format clean; validate_gold_set GOLD SET OK (50 cases); engine eval 39/39 pairs, precision 1.0, recall 1.0, false-match 0, gate pass, report at evals/reports/engine-spike.json; actionlint clean; docs check OK; frontend npm ci/typecheck/lint/build pass. mypy could not run locally (policy blocks its DLL). |
 
 ---
 

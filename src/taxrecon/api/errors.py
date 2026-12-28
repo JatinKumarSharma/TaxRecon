@@ -5,8 +5,10 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
+    HTTP_404_NOT_FOUND,
     HTTP_422_UNPROCESSABLE_ENTITY,
     HTTP_500_INTERNAL_SERVER_ERROR,
 )
@@ -31,7 +33,9 @@ class IngestError(TaxReconError):
     code = "ingest_rejected"
 
 
-def error_response(status_code: int, code: str, message: str, details: object = None) -> JSONResponse:
+def error_response(
+    status_code: int, code: str, message: str, details: object = None
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
         content={
@@ -50,8 +54,17 @@ async def domain_error_handler(request: Request, exc: TaxReconError) -> JSONResp
 
 
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return error_response(HTTP_422_UNPROCESSABLE_ENTITY, "validation_error", "Request validation failed", exc.errors())
+    return error_response(
+        HTTP_422_UNPROCESSABLE_ENTITY, "validation_error", "Request validation failed", exc.errors()
+    )
+
+
+async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    code = "not_found" if exc.status_code == HTTP_404_NOT_FOUND else "http_error"
+    return error_response(exc.status_code, code, str(exc.detail))
 
 
 async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    return error_response(HTTP_500_INTERNAL_SERVER_ERROR, "internal_error", "Unexpected server error")
+    return error_response(
+        HTTP_500_INTERNAL_SERVER_ERROR, "internal_error", "Unexpected server error"
+    )

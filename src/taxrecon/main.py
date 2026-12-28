@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from taxrecon import __version__
 from taxrecon.api.errors import (
     TaxReconError,
     domain_error_handler,
+    http_error_handler,
     unhandled_error_handler,
     validation_error_handler,
 )
@@ -25,6 +27,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIdMiddleware)
     app.add_exception_handler(TaxReconError, domain_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(StarletteHTTPException, http_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_error_handler)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     return app

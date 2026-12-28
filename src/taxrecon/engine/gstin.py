@@ -58,7 +58,9 @@ def _b36_char(value: int) -> str:
 
 def check_digit(gstin14: str) -> str:
     """Check digit per plan 05 §7.1: weights 1,2 alternating over base-36 values."""
-    total = sum(_b36_value(ch) * (1 if i % 2 == 0 else 2) for i, ch in enumerate(gstin14[:14].upper()))
+    total = sum(
+        _b36_value(ch) * (1 if i % 2 == 0 else 2) for i, ch in enumerate(gstin14[:14].upper())
+    )
     return _b36_char((36 - (total % 36)) % 36)
 
 
