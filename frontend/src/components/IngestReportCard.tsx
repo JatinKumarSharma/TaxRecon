@@ -9,7 +9,12 @@ function IssueTable({ issues, kind }: { issues: IngestIssue[]; kind: "error" | "
       <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-soft">
         {isError ? "Rows rejected" : "Warnings"} ({issues.length})
       </p>
-      <div className="mt-2 overflow-x-auto border border-rule-soft">
+      <div
+        className="mt-2 overflow-x-auto border border-rule-soft"
+        role="region"
+        aria-label={isError ? "Rejected row details table" : "Parser warnings table"}
+        tabIndex={0}
+      >
         <table className="w-full min-w-[420px] border-collapse text-left text-xs">
           <caption className="sr-only">
             {isError ? "Rejected row details" : "Parser warnings"}

@@ -10,7 +10,7 @@ const NAV_ITEMS = [
 function BrandMark() {
   return (
     <span
-      className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-sm bg-ink"
+      className="relative inline-flex size-7 shrink-0 items-center justify-center rounded-sm bg-ink sm:size-8"
       aria-hidden="true"
     >
       <svg viewBox="0 0 64 64" className="size-6" focusable="false">
@@ -35,7 +35,7 @@ export default function App() {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-wider focus:text-paper"
@@ -44,15 +44,15 @@ export default function App() {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-rule bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/80">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1.5 px-3 sm:gap-4 sm:px-8">
           <Link
             to="/"
-            className="group inline-flex shrink-0 items-center gap-2 rounded-sm text-ink sm:gap-2.5"
+            className="group inline-flex shrink-0 items-center gap-1.5 rounded-sm text-ink sm:gap-2.5"
             aria-label="TaxRecon home"
           >
             <BrandMark />
             <span className="flex flex-col leading-none">
-              <span className="font-display text-xl font-semibold tracking-tight sm:text-[1.35rem]">
+              <span className="font-display text-lg font-semibold tracking-tight sm:text-[1.35rem]">
                 TaxRecon
               </span>
               <span className="mt-0.5 hidden font-mono text-[9px] uppercase tracking-[0.18em] text-ink-faint sm:block">
@@ -67,7 +67,7 @@ export default function App() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-sm px-2 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.06em] transition-colors sm:px-3 sm:text-[11px] sm:tracking-[0.12em] ${
+                  `whitespace-nowrap rounded-sm px-1.5 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.03em] transition-colors sm:px-3 sm:text-[11px] sm:tracking-[0.12em] ${
                     isActive
                       ? "bg-ink text-paper"
                       : "text-ink-soft hover:bg-paper-deep hover:text-ink"

@@ -239,7 +239,12 @@ export function RowEvidence({
             <h3 className="eyebrow">Tax-head difference</h3>
             <p className="text-xs text-ink-faint">Delta = GSTR-2B minus purchase register</p>
           </div>
-          <div className="mt-2 overflow-x-auto border border-rule">
+          <div
+            className="mt-2 overflow-x-auto border border-rule"
+            role="region"
+            aria-label="Tax-head comparison table"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[380px] border-collapse text-left text-sm">
               <caption className="sr-only">
                 Tax-head values on each side and their difference
