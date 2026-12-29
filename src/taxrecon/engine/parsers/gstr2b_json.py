@@ -1,4 +1,24 @@
-"""Official-shape GSTR-2B JSON parser (plan 05 §7.2)."""
+"""Official-shape GSTR-2B JSON parser (plan 05 §7.2, P1-03).
+
+Sections under ``data.docdata``:
+
+- ``b2b[]``   supplier invoices (``ctin``, ``inv[]`` with ``inum``, ``idt``,
+  ``val``, ``txval``, ``itm_det[]``/``items[]`` tax heads ``iamt``/``camt``/
+  ``samt``/``csamt``, ``inv_typ``)
+- ``b2ba[]``  amended supplier invoices: each ``inv`` also carries ``oinum`` /
+  ``oidt``, the original document being amended
+- ``cdnr[]``  credit/debit notes (``nt[]`` with ``nt_num``, ``nt_dt``, ``ntty``
+  ``C``/``D``)
+- ``cdnra[]`` amended credit/debit notes: each ``nt`` also carries ``oinum``
+
+Classification (plan 05 §7.3): note/invoice type markers ``C``/``D``/``A`` map
+to ``credit_note``/``debit_note``/``amendment``; rows without a marker use the
+section default (invoices vs credit notes). Amended rows (``b2ba``/``cdnra`` or
+marker ``A``) carry ``amendment_of`` = the original document number ``oinum``;
+an amended row without ``oinum`` is rejected with a named reason. The parser
+detects the structure marker and an unknown structure fails the whole upload
+with "unsupported GSTR-2B JSON structure" — never a partial file.
+"""
 
 from __future__ import annotations
 
@@ -18,6 +38,16 @@ from taxrecon.engine.parsers.common import (
 from taxrecon.engine.parsers.register import ParsedFile
 
 MAX_ROWS = 5_000
+
+SECTION_DEFAULT_DOC_TYPE = {
+    "b2b": "invoice",
+    "b2ba": "invoice",
+    "cdnr": "credit_note",
+    "cdnra": "credit_note",
+}
+AMENDED_SECTIONS = frozenset({"b2ba", "cdnra"})
+STRUCTURE_PREFIX = "unsupported GSTR-2B JSON structure"
+EXPECTED_PATH = "data.docdata.b2b[]/b2ba[]/cdnr[]/cdnra[]"
 
 
 def _rupees(paise: int) -> str:
@@ -43,55 +73,64 @@ def _item_totals(items: list[dict[str, Any]]) -> tuple[int, int, int, int, int]:
     return taxable, igst, cgst, sgst, cess
 
 
-def _doc_type_for(raw: str, default: str) -> str:
-    t = (raw or "").strip().upper()
-    if t == "C":
+def _marker(inv: dict[str, Any]) -> str:
+    return str(inv.get("ntty") or inv.get("inv_typ") or "").strip().upper()
+
+
+def _doc_type_for(section: str, marker: str) -> str:
+    if marker == "C":
         return "credit_note"
-    if t == "D":
+    if marker == "D":
         return "debit_note"
-    if t == "A":
+    if marker == "A":
         return "amendment"
-    return default
+    return SECTION_DEFAULT_DOC_TYPE[section]
 
 
-def _extract_rows(doc: dict[str, Any]) -> list[tuple[int, int, str, dict[str, Any], str]]:
-    """Return (supplier index, row index, gstin, raw invoice dict, default doc_type)."""
-    docdata = doc.get("docdata")
+def _extract_rows(
+    data: dict[str, Any],
+) -> list[tuple[str, int, str, dict[str, Any]]]:
+    """Return (section, row index, gstin, raw invoice/note dict) per document row."""
+    docdata = data.get("docdata")
     if not isinstance(docdata, dict):
         raise IngestError(
-            "unsupported GSTR-2B JSON structure: expected data.docdata",
-            details={"expected_path": "data.docdata.b2b[] / data.docdata.cdnr[]"},
+            f"{STRUCTURE_PREFIX}: expected data.docdata",
+            details={"expected_path": EXPECTED_PATH},
         )
-    b2b = docdata.get("b2b")
-    cdnr = docdata.get("cdnr")
-    if not isinstance(b2b, list) and not isinstance(cdnr, list):
+    sections = {
+        name: docdata.get(name)
+        for name in ("b2b", "b2ba", "cdnr", "cdnra")
+        if docdata.get(name) is not None
+    }
+    if not sections:
         raise IngestError(
-            "unsupported GSTR-2B JSON structure: no b2b or cdnr section",
-            details={"expected_path": "data.docdata.b2b[] / data.docdata.cdnr[]"},
+            f"{STRUCTURE_PREFIX}: no b2b or cdnr section",
+            details={"expected_path": EXPECTED_PATH},
         )
-    rows: list[tuple[int, int, str, dict[str, Any], str]] = []
-    for s_idx, block in enumerate(b2b or []):
-        if not isinstance(block, dict):
-            continue
-        gstin = str(block.get("ctin") or "").strip().upper()
-        for inv in block.get("inv") or []:
-            if isinstance(inv, dict):
-                rows.append((s_idx, len(rows), gstin, inv, "invoice"))
-    for s_idx, block in enumerate(cdnr or []):
-        if not isinstance(block, dict):
-            continue
-        gstin = str(block.get("ctin") or "").strip().upper()
-        notes = block.get("nt")
-        if notes is None and isinstance(block.get("inv"), list):
-            notes = block.get("inv")
-        for nt in notes or []:
-            if isinstance(nt, dict):
-                rows.append((s_idx, len(rows), gstin, nt, "invoice"))
+    rows: list[tuple[str, int, str, dict[str, Any]]] = []
+    for section, block_list in sections.items():
+        if not isinstance(block_list, list):
+            raise IngestError(
+                f"{STRUCTURE_PREFIX}: section {section} must be a list",
+                details={"expected_path": EXPECTED_PATH, "section": section},
+            )
+        for block in block_list:
+            if not isinstance(block, dict):
+                continue
+            gstin = str(block.get("ctin") or "").strip().upper()
+            # b2b/b2ba carry invoices under inv[]; cdnr/cdnra carry notes under nt[]
+            # (some portal exports use inv[] for notes too).
+            entries = block.get("nt") if section.startswith("cdn") else None
+            if entries is None and isinstance(block.get("inv"), list):
+                entries = block.get("inv")
+            for entry in entries or []:
+                if isinstance(entry, dict):
+                    rows.append((section, len(rows), gstin, entry))
     return rows
 
 
 def _parse_row(
-    gstin: str, inv: dict[str, Any], default_doc_type: str, row_no: int
+    section: str, gstin: str, inv: dict[str, Any], row_no: int
 ) -> tuple[dict[str, Any] | None, str | None]:
     invoice_no = str(inv.get("inum") or inv.get("nt_num") or inv.get("invoice_no") or "").strip()
     if not invoice_no:
@@ -120,12 +159,15 @@ def _parse_row(
     if inv_taxable == 0 and item_taxable:
         inv_taxable = item_taxable
 
-    raw_kind = str(inv.get("ntty") or inv.get("inv_typ") or "").strip()
-    doc_type = _doc_type_for(raw_kind, default_doc_type)
-    if doc_type == "invoice" and str(inv.get("inv_typ") or "").strip().upper() == "C":
-        doc_type = "credit_note"
-    if doc_type == "invoice" and str(inv.get("inv_typ") or "").strip().upper() == "D":
-        doc_type = "debit_note"
+    marker = _marker(inv)
+    doc_type = _doc_type_for(section, marker)
+    amendment_of = None
+    oinum = str(inv.get("oinum") or "").strip()
+    if section in AMENDED_SECTIONS or marker == "A":
+        # Amended rows must name the original document (plan 05 §7.3).
+        if not oinum:
+            return None, "amended row is missing the original invoice number (oinum)"
+        amendment_of = oinum
 
     # A length check: if tax heads reconcile to a total differing from val by > ₹1, report it.
     # In real 2B JSON, val may include cess/other heads not present in every schema version;
@@ -137,11 +179,9 @@ def _parse_row(
             f"2B total ₹{total / 100:,.2f} differs from item sum "
             f"₹{computed_total / 100:,.2f} by more than ₹1"
         )
-    amendment_of = None
-    if doc_type == "amendment":
-        amendment_of = invoice_no
-    raw = {
+    raw: dict[str, Any] = {
         "row": row_no,
+        "section": section,
         "gstin": gstin,
         "invoice_no": invoice_no,
         "invoice_date": str(raw_date or ""),
@@ -152,9 +192,12 @@ def _parse_row(
         "sgst": _rupees(sgst),
         "cess": _rupees(cess),
         "total": _rupees(total),
-        "doc_type": raw_kind,
+        "doc_type": marker,
         "inv_typ": str(inv.get("inv_typ") or ""),
     }
+    if amendment_of is not None:
+        raw["oinum"] = oinum
+        raw["oidt"] = str(inv.get("oidt") or "")
     parsed = {
         "invoice_no": invoice_no,
         "invoice_date": invoice_date,
@@ -194,13 +237,13 @@ def parse_gstr2b(content: bytes, filename: str, period: str) -> ParsedFile:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise fail_ingest(report, f"GSTR-2B file is not valid JSON: {exc}") from exc
     if not isinstance(doc, dict):
-        raise fail_ingest(report, "unsupported GSTR-2B JSON structure: root must be an object")
+        raise fail_ingest(report, f"{STRUCTURE_PREFIX}: root must be an object")
     data = doc.get("data")
     if not isinstance(data, dict):
         raise fail_ingest(
             report,
-            "unsupported GSTR-2B JSON structure: expected data.docdata",
-            {"expected_path": "data.docdata.b2b[] / data.docdata.cdnr[]"},
+            f"{STRUCTURE_PREFIX}: expected data.docdata",
+            {"expected_path": EXPECTED_PATH},
         )
     try:
         rows = _extract_rows(data)
@@ -216,7 +259,7 @@ def parse_gstr2b(content: bytes, filename: str, period: str) -> ParsedFile:
         )
 
     lines: list[InvoiceLine] = []
-    for _s_idx, _r_idx, gstin, inv, default_doc_type in rows:
+    for _section, _idx, gstin, inv in rows:
         row_no = len(lines) + 1
         report.rows_total += 1
         if not gstin:
@@ -224,7 +267,7 @@ def parse_gstr2b(content: bytes, filename: str, period: str) -> ParsedFile:
             report.add_error(row_no, "ctin", "supplier GSTIN (ctin) is blank")
             continue
         try:
-            parsed, err = _parse_row(gstin, inv, default_doc_type, row_no)
+            parsed, err = _parse_row(_section, gstin, inv, row_no)
         except MoneyParseError as exc:
             parsed, err = None, str(exc)
         if err or parsed is None:

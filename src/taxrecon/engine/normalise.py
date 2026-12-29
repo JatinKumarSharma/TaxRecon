@@ -16,7 +16,7 @@ DIGIT_RUN_RE = re.compile(r"[0-9]+")
 
 NOISE_TOKENS: frozenset[str] = frozenset({"INVOICE", "INV", "TAX", "BILL"})
 
-DOC_TYPES = ("invoice", "credit_note", "debit_note")
+DOC_TYPES = ("invoice", "credit_note", "debit_note", "amendment")
 
 
 @dataclass
@@ -32,9 +32,9 @@ class InvoiceLine:
     cgst_paise: int = 0
     sgst_paise: int = 0
     cess_paise: int = 0
-    doc_type: str = "invoice"  # invoice | credit_note | debit_note
+    doc_type: str = "invoice"  # invoice | credit_note | debit_note | amendment
     is_rcm: bool = False
-    amendment_of: str | None = None  # original invoice no for amendments
+    amendment_of: str | None = None  # original document no (oinum) for amendments
     invoice_no_norm: str = ""
     invoice_key: str = ""
     invoice_key_variants: list[str] = field(default_factory=list)

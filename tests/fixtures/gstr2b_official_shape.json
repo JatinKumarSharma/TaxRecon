@@ -1,0 +1,138 @@
+{
+  "gstin": "27AAAPZ1234C1Z2",
+  "fp": "ab13cd48ef60ab13cd48ef60ab13cd48",
+  "dt": 5,
+  "data": {
+    "docdata": {
+      "b2b": [
+        {
+          "ctin": "27AAAPZ1234C1Z2",
+          "inv": [
+            {
+              "inum": "INV/0101/26-27",
+              "idt": "2026-10-05",
+              "val": 118000,
+              "inv_typ": "B2B",
+              "pos": "27",
+              "chksum": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
+              "itm_det": [
+                {"txval": 60000, "iamt": 10800, "camt": 0, "samt": 0, "csamt": 0},
+                {"txval": 40000, "iamt": 7200, "camt": 0, "samt": 0, "csamt": 0}
+              ]
+            }
+          ]
+        },
+        {
+          "ctin": "27AAAPZ1234C1Z2",
+          "inv": [
+            {
+              "inum": "INV/0103/26-27",
+              "idt": "2026-09-28",
+              "val": 29500,
+              "inv_typ": "B2B",
+              "pos": "27",
+              "chksum": "b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4a1",
+              "itm_det": [{"txval": 25000, "iamt": 0, "camt": 2250, "samt": 2250, "csamt": 0}]
+            }
+          ]
+        },
+        {
+          "ctin": "29AAACR1234F1ZQ",
+          "inv": [
+            {
+              "inum": "INV-9002",
+              "idt": "05-10-2026",
+              "val": 59000,
+              "inv_typ": "R",
+              "pos": "29",
+              "chksum": "c3d4e5f6a1b2c3d4e5f6a1b2c3d4a1b2",
+              "itm_det": [{"txval": 50000, "iamt": 9000, "camt": 0, "samt": 0, "csamt": 0}]
+            }
+          ]
+        }
+      ],
+      "b2ba": [
+        {
+          "ctin": "27AAAPZ1234C1Z2",
+          "inv": [
+            {
+              "oinum": "INV/0101/26-27",
+              "oidt": "2026-10-05",
+              "inum": "INV/0102/26-27",
+              "idt": "2026-10-12",
+              "val": 141600,
+              "inv_typ": "B2B",
+              "pos": "27",
+              "chksum": "d4e5f6a1b2c3d4e5f6a1b2c3d4a1b2c3",
+              "itm_det": [{"txval": 120000, "iamt": 21600, "camt": 0, "samt": 0, "csamt": 0}]
+            }
+          ]
+        }
+      ],
+      "cdnr": [
+        {
+          "ctin": "06AACCG5678K1Z9",
+          "nt": [
+            {
+              "nt_num": "CN/0007/26-27",
+              "nt_dt": "05-09-2026",
+              "val": 59000,
+              "ntty": "C",
+              "pos": "06",
+              "chksum": "e5f6a1b2c3d4e5f6a1b2c3d4a1b2c3d4",
+              "itm_det": [{"txval": 50000, "iamt": 9000, "camt": 0, "samt": 0, "csamt": 0}]
+            }
+          ]
+        },
+        {
+          "ctin": "06AACCG5678K1Z9",
+          "nt": [
+            {
+              "nt_num": "DN/0003/26-27",
+              "nt_dt": "2026-10-18",
+              "val": 11800,
+              "ntty": "D",
+              "pos": "06",
+              "chksum": "f6a1b2c3d4e5f6a1b2c3d4a1b2c3d4e5",
+              "itm_det": [{"txval": 10000, "iamt": 0, "camt": 900, "samt": 900, "csamt": 0}]
+            }
+          ]
+        }
+      ],
+      "cdnra": [
+        {
+          "ctin": "06AACCG5678K1Z9",
+          "nt": [
+            {
+              "oinum": "CN/0007/26-27",
+              "oidt": "05-09-2026",
+              "nt_num": "CN/0101/26-27",
+              "nt_dt": "2026-10-20",
+              "val": 70800,
+              "ntty": "C",
+              "pos": "06",
+              "chksum": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
+              "itm_det": [{"txval": 60000, "iamt": 10800, "camt": 0, "samt": 0, "csamt": 0}]
+            }
+          ]
+        },
+        {
+          "ctin": "29AAACR1234F1ZQ",
+          "nt": [
+            {
+              "oinum": "DN/0003/26-27",
+              "oidt": "2026-10-18",
+              "nt_num": "DN/0101/26-27",
+              "nt_dt": "2026-10-25",
+              "val": 14160,
+              "ntty": "D",
+              "pos": "29",
+              "chksum": "b2c3d4e5f6a1b2c3d4a1b2c3d4e5f6a1",
+              "itm_det": [{"txval": 12000, "iamt": 0, "camt": 1080, "samt": 1080, "csamt": 0}]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
