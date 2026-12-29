@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import logging
 
+import pytest
 from fastapi.testclient import TestClient
 
 from taxrecon.api.errors import TaxReconError
-from taxrecon.main import app
+from taxrecon.main import app, create_app
 from taxrecon.obs.logging import JsonFormatter, redact
 
 
@@ -74,3 +75,17 @@ def test_log_line_is_json_and_redacted() -> None:
     assert "sk-planted-secret" not in json.dumps(parsed)
     assert parsed["route"] == "/x"
     assert parsed["request_id"] == "-"
+
+
+def test_snapshots_route_registered_outside_vercel() -> None:
+    paths = set(create_app().openapi()["paths"])
+    assert "/api/v1/snapshots" in paths
+    assert "/api/v1/demo/run" in paths
+
+
+def test_snapshots_route_absent_on_vercel(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VERCEL", "1")
+    paths = set(create_app().openapi()["paths"])
+    assert "/api/v1/snapshots" not in paths
+    assert "/api/v1/health" in paths
+    assert "/api/v1/demo/run" in paths

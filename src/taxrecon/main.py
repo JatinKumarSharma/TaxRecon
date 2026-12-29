@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -31,7 +33,11 @@ def create_app() -> FastAPI:
     app.add_exception_handler(Exception, unhandled_error_handler)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     app.include_router(reconcile.router, prefix="/api/v1", tags=["reconcile"])
-    app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
+    if not os.environ.get("VERCEL"):
+        # The stateless Vercel demo has no database and no writable data dir, so
+        # the DB-backed snapshot store (P1-02) is not registered there. The
+        # hosted edition (Render/Neon) and self-host keep it.
+        app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
     app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
     return app
 
