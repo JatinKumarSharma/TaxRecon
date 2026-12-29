@@ -5,12 +5,17 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="TAXRECON_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="TAXRECON_",
+        env_file=".env",
+        extra="ignore",
+        populate_by_name=True,
+    )
 
     edition: str = "self_host"  # self_host | hosted
     env: str = "dev"  # dev | production
@@ -18,6 +23,11 @@ class Settings(BaseSettings):
     secret_key: str = Field(default="dev-only-change-me", min_length=1)
     signup_mode: str = "open"
     data_dir: Path = Path("data")
+    # Unset = local SQLite file under data_dir; set for Postgres (hosted/Neon).
+    database_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL", "TAXRECON_DATABASE_URL"),
+    )
     # Hosted demo platform-LLM quota switches (ADR-0005); off by default.
     platform_llm_enabled: bool = False
     platform_guest_requests_per_day: int = 10

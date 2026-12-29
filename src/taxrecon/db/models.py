@@ -1,0 +1,242 @@
+"""SQLAlchemy models for the P1-01 foundation schema (plan 05 §5)."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class Org(Base):
+    __tablename__ = "orgs"
+    __table_args__ = (
+        CheckConstraint("kind IN ('demo', 'customer')", name="kind"),
+        Index(
+            "uq_orgs_single_demo",
+            "kind",
+            unique=True,
+            sqlite_where=text("kind = 'demo'"),
+            postgresql_where=text("kind = 'demo'"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    slug: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False, default="customer")
+    last_activity_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
+class Snapshot(Base):
+    __tablename__ = "snapshots"
+    __table_args__ = (
+        CheckConstraint("kind IN ('register', 'gstr2b', 'ims', 'gstr1', 'gstr3b')", name="kind"),
+        CheckConstraint("storage IN ('fs', 'db')", name="storage"),
+        CheckConstraint("status IN ('parsed', 'failed')", name="status"),
+        UniqueConstraint("org_id", "kind", "period", "sha256", name="uq_snapshot_content"),
+        Index("ix_snapshots_org_uploaded", "org_id", "uploaded_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    period: Mapped[str] = mapped_column(String(7), nullable=False)
+    filename: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    storage: Mapped[str] = mapped_column(Text, nullable=False)
+    storage_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    stored_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    row_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="parsed")
+    report_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    uploaded_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class InvoiceLine(Base):
+    __tablename__ = "invoice_lines"
+    __table_args__ = (
+        CheckConstraint("side IN ('register', 'gstr2b')", name="side"),
+        CheckConstraint(
+            "doc_type IN ('invoice', 'credit_note', 'debit_note', 'amendment')",
+            name="doc_type",
+        ),
+        Index("ix_invoice_lines_org_snapshot", "org_id", "snapshot_id"),
+        Index("ix_invoice_lines_org_gstin_key", "org_id", "gstin", "invoice_key"),
+        Index("ix_invoice_lines_org_date", "org_id", "invoice_date"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("snapshots.id"), nullable=False)
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    source_row_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    gstin: Mapped[str | None] = mapped_column(Text, nullable=True)
+    gstin_valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    invoice_no_raw: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invoice_no_norm: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invoice_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    invoice_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    doc_type: Mapped[str] = mapped_column(Text, nullable=False, default="invoice")
+    amendment_of: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_rcm: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_duplicate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    taxable_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    igst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cgst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    sgst_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cess_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    total_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    raw_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+
+class ReconRun(Base):
+    __tablename__ = "recon_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'completed', 'failed')", name="status"),
+        Index(
+            "ix_recon_runs_org_period_created",
+            "org_id",
+            "period",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    period: Mapped[str] = mapped_column(String(7), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="queued")
+    engine_version: Mapped[str] = mapped_column(Text, nullable=False)
+    rules_version: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot_ids_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Match(Base):
+    __tablename__ = "matches"
+    __table_args__ = (
+        CheckConstraint(
+            "bucket IN ('matched', 'matched_with_diff', 'open', 'missing', 'ambiguous')",
+            name="bucket",
+        ),
+        CheckConstraint(
+            "tier IS NULL OR tier IN ('T0', 'T1', 'T2', 'T3')",
+            name="tier",
+        ),
+        UniqueConstraint(
+            "org_id",
+            "run_id",
+            "register_line_id",
+            "gstr2b_line_id",
+            name="uq_match_line_pair",
+        ),
+        Index("ix_matches_org_run_bucket", "org_id", "run_id", "bucket"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    run_id: Mapped[str] = mapped_column(ForeignKey("recon_runs.id"), nullable=False)
+    register_line_id: Mapped[str | None] = mapped_column(
+        ForeignKey("invoice_lines.id"), nullable=True
+    )
+    gstr2b_line_id: Mapped[str | None] = mapped_column(
+        ForeignKey("invoice_lines.id"), nullable=True
+    )
+    bucket: Mapped[str] = mapped_column(Text, nullable=False)
+    tier: Mapped[str | None] = mapped_column(Text, nullable=True)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    method_notes_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    tax_diff_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'running', 'done', 'failed')", name="status"),
+        UniqueConstraint("org_id", "run_key", name="uq_job_run_key"),
+        Index("ix_jobs_status_run_after", "status", "run_after"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str | None] = mapped_column(ForeignKey("orgs.id"), nullable=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    run_key: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    run_after: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AppMeta(Base):
+    __tablename__ = "app_meta"
+
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False, default="")

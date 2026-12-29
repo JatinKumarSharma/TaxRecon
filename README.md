@@ -65,8 +65,9 @@ python scripts/make_demo_data.py
 
 ## Development
 
-Requires Python 3.12+ and Node 24. The backend has no runtime service dependencies: no DB, no
-queue, no secrets.
+Requires Python 3.12+ and Node 24. The hosted Vercel function is stateless and needs no database,
+queue or secrets. The repository also contains the P1-01 persistence foundation (SQLAlchemy 2.x,
+Alembic, psycopg 3): SQLite under `TAXRECON_DATA_DIR` by default, or Postgres via `DATABASE_URL`.
 
 ```sh
 # Backend (from the repo root)
@@ -94,6 +95,26 @@ cd frontend && npm run lint && npm run typecheck && npm run build
 
 On Windows, `PYTHONPATH=src` is `$env:PYTHONPATH='src'` in PowerShell, and the local `.venv`
 interpreter may be blocked by Application Control policy; system Python works.
+
+### Database foundation (P1-01)
+
+The schema is host-neutral: SQLite (WAL) is the default local/self-host database, and
+`DATABASE_URL` selects Postgres. Alembic owns the schema; `0001_foundation` creates `orgs`,
+`snapshots`, `invoice_lines`, `recon_runs`, `matches`, `jobs` and `app_meta`, with append-only
+triggers on `snapshots` for both dialects.
+
+```sh
+PYTHONPATH=src python -m alembic upgrade head
+PYTHONPATH=src python -m alembic downgrade base
+
+# Optional Postgres parity check (Postgres 16 on 127.0.0.1:55432)
+docker compose -f docker-compose.postgres.yml up -d --wait
+DATABASE_URL=postgresql+psycopg://taxrecon:taxrecon@127.0.0.1:55432/taxrecon_test \
+  TAXRECON_TEST_POSTGRES_URL=$DATABASE_URL PYTHONPATH=src python -m pytest tests -q
+docker compose -f docker-compose.postgres.yml down
+```
+
+The hosted Vercel demo does not run migrations or connect to a database.
 
 ## Deployment
 
@@ -126,10 +147,13 @@ src/taxrecon/engine/parsers/ purchase-register CSV/XLSX and GSTR-2B JSON parsers
 src/taxrecon/services/       stateless reconcile orchestration, explanations, summaries
 src/taxrecon/demo/           synthetic fixtures, manifest and showcase metrics
 src/taxrecon/api/            FastAPI routers, error envelope, request IDs
+src/taxrecon/db/             SQLAlchemy models and SQLite/Postgres engine helpers
+migrations/                  Alembic environment and 0001_foundation migration
 frontend/src/                React SPA: landing, demo ledger, line detail, upload workspace
 evals/                       gold set v0, validator, eval runner and committed spike report
 scripts/make_demo_data.py    deterministic synthetic fixture generator
 tests/unit/                  backend unit and API tests
+tests/test_architecture.py   org_id / tenant-index guards
 ```
 
 ## License

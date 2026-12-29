@@ -1206,7 +1206,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | P0-01 | Repo tooling baseline | `pyproject.toml`, `uv.lock`, ruff/mypy/pytest config, `Makefile`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.python-version`, `.nvmrc` | `uv run ruff check`, `uv run mypy`, `uv run pytest` pass on a placeholder test; `make lint` exits 0 | 0.5 | ☑ (2026-12-29) ruff check + ruff format --check pass, mypy passes (26 source files), pytest passes (55 tests) using system Python 3.14 + `PYTHONPATH=src`; local `.venv` interpreter is blocked by machine policy (os error 4551), so `uv run`/`make` were not used locally; CI uses `uv sync`; `uv.lock` regenerated with the backend deps and Python 3.12.16 |
 | P0-02 | App skeleton | `src/taxrecon/main.py`, `config.py`, JSON logging with redaction filter, request-id middleware, error envelope, `GET /api/v1/health` | tests: health 200; error envelope shape; a planted secret in a log message comes out redacted | 1 | ☑ (2026-12-28) `tests/unit/test_app_skeleton.py`: health 200, X-Request-Id echo/generate, 404 envelope, domain error envelope, secret redaction; 6 tests pass |
 | P0-03 | Frontend scaffold | `frontend/` Vite + React + TS + Tailwind, eslint, vitest, router with placeholder Landing | `npm ci`, `tsc --noEmit`, `npm run build` produce `frontend/dist/index.html` | 0.5 | ☑ (2026-12-28) `npm ci`, `npm run typecheck` (tsc -b --noEmit, 0 errors), `npm run lint` (0 warnings), `npm run build` → `frontend/dist/index.html` (160.08 kB js). vitest deferred to first component test (P1) |
-| P0-04 | CI skeleton | `.github/workflows/ci.yml` (backend + frontend + contract jobs), actionlint | workflow lints clean and the first run is green | 0.5 | ◐ — actionlint clean (docker rhysd/actionlint, 2026-12-28); first green run pending first push (no GitHub remote yet) |
+| P0-04 | CI skeleton | `.github/workflows/ci.yml` (backend + frontend + contract jobs), actionlint | workflow lints clean and the first run is green | 0.5 | ☑ (2026-12-29) actionlint clean (2026-12-28); first green CI run on `3217876`: https://github.com/JatinKumarSharma/TaxRecon/actions/runs/52455624726 (backend, engine-eval, frontend, docs all success) |
 | P0-05 | Gold-set format and labelling guide | `evals/gold_set/schema.json`, `LABELLING.md`, validator | validator accepts a sample line and rejects three bad lines (tests) | 0.5 | ◐ — validator runs: `GOLD SET OK` on 50 cases (2026-12-28); negative-case tests not yet added |
 | P0-06 | Gold set v0 (50 entries) | `evals/gold_set/gold-v0.jsonl`: 25 match pairs (T0/T1/T2), 20 diagnosis entries across labels, 5 `insufficient_evidence`; entries are invented/synthetic | validator passes; counts printed; owner has reviewed the labelling rules in `LABELLING.md` | 1 | ◐ — 50 synthetic match cases (39 expected pairs + 11 trap/no-match cases: duplicate-2B ambiguity, GSTIN typo, date window, doc-type); diagnosis entries (20 + 5 insufficient_evidence) not yet added; owner review of LABELLING.md pending |
 | P0-07 | Match spike | `engine/gstin.py`, `normalise.py`, `money.py`, T0–T2 in `matching.py`; `evals/run_engine_eval.py`; `evals/baseline/excel_key_normalised.py` | `evals/reports/engine-spike.json` committed: T0/T1 precision 100%, false-match 0, overall recall ≥ 95% on gold-v0 (or an ADR row explains a changed bar); baseline co | 1.5 | ◐ — 2026-12-28: `evals/reports/engine-spike.json` — 39/39 expected pairs matched, precision 1.0, recall 1.0, false-match 0, gate pass; engine unit tests pass (ruff clean, mypy pending CI). Baseline script `evals/baseline/excel_key_normalised.py` not yet written |
@@ -1221,7 +1221,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | ID | Task | Deliverable | Done when | Est. | Status |
 |---|---|---|---|---|---|
-| P1-01 | DB foundation and first migration | `db/engine.py` (WAL pragmas on SQLite; pool + advisory-lock helpers on Postgres), models for `orgs`, `snapshots`, `invoice_lines`, `recon_runs`, `matches`, `jobs`, `app_meta`; `migrations/versions/0001_foundation.py` | `alembic upgrade head` then `downgrade base` on a fresh temp SQLite file **and** on Postgres from `docker-compose.postgres.yml`; architecture test for `org_id` passes | 1 | ☐ |
+| P1-01 | DB foundation and first migration | `db/engine.py` (WAL pragmas on SQLite; pool + advisory-lock helpers on Postgres), models for `orgs`, `snapshots`, `invoice_lines`, `recon_runs`, `matches`, `jobs`, `app_meta`; `migrations/versions/0001_foundation.py` | `alembic upgrade head` then `downgrade base` on a fresh temp SQLite file **and** on Postgres from `docker-compose.postgres.yml`; architecture test for `org_id` passes | 1 | ☑ (2026-12-29) SQLAlchemy 2.x/Alembic/psycopg 3 foundation: `db/engine.py` (SQLite WAL, foreign_keys, busy_timeout; Postgres `pool_pre_ping` + `stable_lock_key`/`advisory_xact_lock`), models for all 7 tables, `migrations/versions/0001_foundation.py` with snapshots append-only triggers on both dialects, `docker-compose.postgres.yml`. Acceptance: `alembic upgrade head → current → downgrade base` passed on a fresh temp SQLite file and on Postgres 16 from `docker-compose.postgres.yml` (port 55432); `alembic check` reports no new operations; `pytest tests` 63 passed with `TAXRECON_TEST_POSTGRES_URL` (incl. `tests/unit/test_db_foundation.py` SQLite/Postgres migration, pragma, append-only, demo-org partial-index and lock-key checks, plus `tests/test_architecture.py` `org_id` FK/nullability/leading-index guards); ruff, ruff format --check and mypy clean |
 | P1-02 | Snapshot store | `POST /snapshots`; immutable sha256 storage (`storage='fs'` under `<data>/snapshots/<org>/<sha>` on self-host, `storage='db'` gzip-compressed in `snapshots.raw_bytes` on hosted), duplicate-upload no-op, ingest report, byte caps | duplicate upload returns the existing id; content equals its sha256 on both storage paths; oversize upload rejected with `upload_too_large`; org over `LIMIT_STORAGE_PER_ORG_MB` rejected with `storage_limit_reached` | 1 | ☐ |
 | P1-03 | GSTR-2B JSON parser | `parsers/gstr2b_json.py` for `b2b` and `cdnr`; fixtures; structure detection | fixture line counts match; an unknown structure fails the file with the stated message; tests for amendment/credit-note types | 1 | ☐ |
 | P1-04 | Register CSV/XLSX parsers and mappings | `register_csv.py`, `register_xlsx.py`, `rules/ingest_mappings.yaml` (Tally/Zoho/Busy aliases), template downloads | one fixture per source parses to expected rows; a missing required column is named; > 5% bad rows rejects the file with line numbers | 1.5 | ☐ |
@@ -1400,8 +1400,8 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | Phase | Milestone | Tasks | ☑ Done | ◐ In progress | ☐ Not started | Est. sessions |
 |---|---|---|---|---|---|---|
-| P0 Foundations and spike | M0 | 9 | 4 | 4 | 1 | 6.75 |
-| P1 Recon core | M1 | 10 | 0 | 0 | 10 | 11.25 |
+| P0 Foundations and spike | M0 | 9 | 5 | 3 | 1 | 6.75 |
+| P1 Recon core | M1 | 10 | 1 | 0 | 9 | 11.25 |
 | P2 Model access layer | M2 | 8 | 0 | 0 | 8 | 7.5 |
 | P3 Compatibility gate | M3 | 5 | 0 | 0 | 5 | 3.5 |
 | P4 Exceptions, decisions, diagnosis | M4 | 7 | 0 | 0 | 7 | 6.5 |
@@ -1412,27 +1412,27 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | P7 Packaging and self-host | M7 | 7 | 0 | 0 | 7 | 6.25 |
 | P8 Hosted deployment and go-live | M8 | 10 | 0 | 0 | 10 | 7.75 |
 | P9 After launch | M9 | 7 | 0 | 0 | 7 | 8.5 |
-| **Total** | | **89** | **4** | **4** | **81** | **84.25** |
+| **Total** | | **89** | **6** | **3** | **80** | **84.25** |
 
-**Delivery note (2026-12-29):** a focused **engine-only demo** is live at <https://taxrecon-gamma.vercel.app/> (static React SPA + one stateless Python Vercel Function). It ships reconciliation T0–T2 on CSV/XLSX purchase registers and GSTR-2B JSON, a synthetic October 2026 demo ledger, row-level explanations/flags, flagged-CSV and JSON exports, and read-only eval metrics. It does **not** implement the Render/Neon/GHCR architecture in §2.1: there is no database, auth, persistence, AI diagnosis layer, hosted LLM key, or scheduled backup. `uv.lock` now carries the backend dependencies actually used by the Vercel build. This delivery note is not a status change for P1–P8 tasks; their plan criteria remain unmet.
+**Delivery note (2026-12-29):** a focused **engine-only demo** is live at <https://taxrecon-gamma.vercel.app/> (static React SPA + one stateless Python Vercel Function). It ships reconciliation T0–T2 on CSV/XLSX purchase registers and GSTR-2B JSON, a synthetic October 2026 demo ledger, row-level explanations/flags, flagged-CSV and JSON exports, and read-only eval metrics. The live request path does **not** implement the Render/Neon/GHCR architecture in §2.1: it has no database connection, auth, persistence, AI diagnosis layer, hosted LLM key, or scheduled backup. In the repository, P1-01 has added the host-neutral persistence foundation (`src/taxrecon/db/`, Alembic `0001_foundation`, SQLite default / Postgres via `DATABASE_URL`) and CI runs its migration acceptance on Postgres; the Vercel function remains stateless and does not connect to a database. `uv.lock` carries the backend dependencies; P1-02+ tasks still depend on the criteria in the tables above.
 
-**Current position:** P0 in progress (2026-12-29): P0-01, P0-02, P0-03 and P0-08 done and verified; P0-04 actionlint clean, P0-05/06 validator + 50 match cases pass, P0-07 eval gate passes (39/39 pairs, precision 1.0, recall 1.0, 0 false matches) with the spike report committed. Still open before M0: baseline script for P0-07, negative-case tests for P0-05, 25 diagnosis entries for P0-06, first green CI run (needs GitHub push), and P0-09 (hosting spike; the plan's Render/Neon/HF accounts were not used because the live demo was deployed to Vercel instead).
+**Current position:** P1 in progress (2026-12-29): P1-01 done and verified (migration upgrade/downgrade on fresh SQLite and Postgres 16 from `docker-compose.postgres.yml`; 63 backend tests pass with `TAXRECON_TEST_POSTGRES_URL`; ruff/format/mypy/alembic check clean). P0 also progressed: P0-01, P0-02, P0-03, P0-04 and P0-08 done; P0-05/06 validator + 50 match cases pass; P0-07 eval gate passes (39/39 pairs, precision 1.0, recall 1.0, 0 false matches) with the spike report committed. Still open before M0: baseline script for P0-07, negative-case tests for P0-05, 25 diagnosis entries for P0-06, and P0-09 (hosting spike; the plan's Render/Neon/HF accounts were not used because the live demo was deployed to Vercel instead).
 
 **Next 11 tasks in order of work**
 
 | Order | Task | Why now |
 |---|---|---|
-| 1 | P0-01 Repo tooling | Everything else is written against it |
-| 2 | P0-02 App skeleton | Gives CI something to test |
-| 3 | P0-03 Frontend scaffold | Lets the contract job exist |
-| 4 | P0-04 CI skeleton | Green pipeline from day one |
-| 5 | P0-05 Gold-set format | The measuring stick comes before the matcher |
-| 6 | P0-06 Gold set v0 | Data to measure against |
-| 7 | P0-07 Match spike | Proves the highest-weight assumption |
-| 8 | P0-08 Docs baseline | Licence, README, security policy |
-| 9 | P0-09 Hosting spike | Proves the free-tier assumptions (wake, deploy by digest, bandwidth) before P8 depends on them; needs Render, Neon, HF accounts |
-| 10 | P1-01 DB foundation | First table set and migration |
-| 11 | P1-03 GSTR-2B parser | First real input format |
+| 1 | P1-02 Snapshot store | First consumer of the new schema and content-addressed storage |
+| 2 | P1-03 GSTR-2B JSON parser | First real input format |
+| 3 | P1-04 Register CSV/XLSX parsers and mappings | Source-side rows and aliases |
+| 4 | P1-05 Normalisation and validation pipeline | Canonical `invoice_lines` for matching |
+| 5 | P1-06 Match engine complete | T0–T3, margin, ambiguity and tax-head diff |
+| 6 | P1-07 Run service and job worker | Durable queued runs on the DB |
+| 7 | P1-08 Exports v1 | Buckets, exceptions and golden formats |
+| 8 | P1-09 Eval gate in CI and gold-v1 | Requires ≥150 entries and committed latest report |
+| 9 | P1-10 Carry-forward search | Cross-month timing links |
+| 10 | P0-05 Gold-set negative tests | Close M0 format acceptance |
+| 11 | P0-06/P0-07 Gold-v0 diagnosis entries + baseline script | Close remaining M0 data/eval gaps |
 
 **Blocked or waiting on the owner (do not block other tasks on these)**
 

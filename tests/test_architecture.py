@@ -1,0 +1,73 @@
+"""Architecture guards for the foundation schema (plan 05 P1-01)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import sqlalchemy as sa
+from sqlalchemy.sql.elements import UnaryExpression
+
+from taxrecon.db.models import Base
+
+# Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
+TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches"}
+# jobs is the one org-scoped table whose org_id is nullable (platform jobs).
+ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs"}
+
+
+def _expression_name(expression: Any) -> str | None:
+    if isinstance(expression, UnaryExpression):
+        expression = expression.element
+    name = getattr(expression, "name", None)
+    return name if isinstance(name, str) else None
+
+
+def test_org_scoped_tables_are_declared_with_foreign_key() -> None:
+    tables_with_org_id = {
+        name for name, table in Base.metadata.tables.items() if "org_id" in table.columns
+    }
+    assert tables_with_org_id == ORG_SCOPED_TABLES
+
+    for name in sorted(ORG_SCOPED_TABLES):
+        table = Base.metadata.tables[name]
+        org_id = table.c.org_id
+        assert org_id.nullable is (name not in TENANT_TABLES), name
+        assert any(fk.target_fullname == "orgs.id" for fk in org_id.foreign_keys), name
+
+
+def test_tenant_table_indexes_lead_with_org_id() -> None:
+    for name in sorted(TENANT_TABLES):
+        table = Base.metadata.tables[name]
+        assert table.indexes, f"{name} needs at least one tenant-leading index"
+        for index in table.indexes:
+            assert index.expressions, (name, index.name)
+            assert _expression_name(index.expressions[0]) == "org_id", (
+                f"{name}.{index.name} must lead with org_id"
+            )
+        for constraint in table.constraints:
+            if isinstance(constraint, sa.UniqueConstraint):
+                first = next(iter(constraint.columns))
+                assert first.name == "org_id", f"{name}.{constraint.name} must lead with org_id"
+
+
+def test_jobs_queue_indexes_match_plan() -> None:
+    table = Base.metadata.tables["jobs"]
+    assert {index.name for index in table.indexes} == {"ix_jobs_status_run_after"}
+    index = next(iter(table.indexes))
+    assert [_expression_name(expr) for expr in index.expressions] == ["status", "run_after"]
+    unique = next(c for c in table.constraints if isinstance(c, sa.UniqueConstraint))
+    assert [column.name for column in unique.columns] == ["org_id", "run_key"]
+
+
+def test_foundation_tables_are_registered() -> None:
+    expected = {
+        "orgs",
+        "snapshots",
+        "invoice_lines",
+        "recon_runs",
+        "matches",
+        "jobs",
+        "app_meta",
+    }
+    assert expected <= set(Base.metadata.tables)
+    assert isinstance(Base.metadata, sa.MetaData)

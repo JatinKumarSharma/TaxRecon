@@ -1,0 +1,17 @@
+# Postgres for P1-01 migration acceptance and local parity checks.
+# Usage: docker compose -f docker-compose.postgres.yml up -d
+# URL: postgresql+psycopg://taxrecon:taxrecon@127.0.0.1:55432/taxrecon_test
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: taxrecon
+      POSTGRES_PASSWORD: taxrecon
+      POSTGRES_DB: taxrecon_test
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxrecon -d taxrecon_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
