@@ -38,6 +38,9 @@ All errors use one envelope: `{"error": {"code", "message", "details", "request_
 | `GET /api/v1/demo/files/{register.csv\|gstr2b.json}` | Download the synthetic sample inputs |
 | `GET /api/v1/showcase/metrics` | Eval-gate numbers read from the committed report |
 
+The repository also adds `POST /api/v1/snapshots` for the persistent snapshot store (P1-02
+below). It is not connected in the stateless Vercel demo.
+
 ## Measured, not asserted
 
 The landing page reads its numbers from `/api/v1/showcase/metrics`, which is generated from the
@@ -66,8 +69,9 @@ python scripts/make_demo_data.py
 ## Development
 
 Requires Python 3.12+ and Node 24. The hosted Vercel function is stateless and needs no database,
-queue or secrets. The repository also contains the P1-01 persistence foundation (SQLAlchemy 2.x,
-Alembic, psycopg 3): SQLite under `TAXRECON_DATA_DIR` by default, or Postgres via `DATABASE_URL`.
+queue or secrets. The repository also contains the P1-01/P1-02 persistence layer (SQLAlchemy 2.x,
+Alembic, psycopg 3, immutable snapshot storage): SQLite under `TAXRECON_DATA_DIR` by default, or
+Postgres via `DATABASE_URL`.
 
 ```sh
 # Backend (from the repo root)
@@ -114,6 +118,15 @@ DATABASE_URL=postgresql+psycopg://taxrecon:taxrecon@127.0.0.1:55432/taxrecon_tes
 docker compose -f docker-compose.postgres.yml down
 ```
 
+The snapshot store (`src/taxrecon/services/snapshots.py`, `POST /api/v1/snapshots`) stores each
+upload once by SHA-256 under `TAXRECON_DATA_DIR/snapshots/<org_id>/<sha256>` on self-host, or as
+gzip-compressed bytes in `snapshots.raw_bytes` when `TAXRECON_EDITION=hosted`. Duplicate uploads
+for the same org, kind, period and hash return the existing snapshot without re-storing it;
+oversize files return `upload_too_large`, and an org exceeding `LIMIT_STORAGE_PER_ORG_MB`
+returns `storage_limit_reached`. Until accounts arrive (P6a), the endpoint uses one local
+workspace organisation. The default limits are 50 MB per file with unlimited org storage on
+self-host, and 5 MB per file with 25 MB per org on hosted.
+
 The hosted Vercel demo does not run migrations or connect to a database.
 
 ## Deployment
@@ -144,7 +157,7 @@ This Vercel deployment intentionally does not implement the Render/Neon/GHCR arc
 api/index.py                 Vercel Python function entry point
 src/taxrecon/engine/         normalisation, GSTIN validation and T0–T2 matching
 src/taxrecon/engine/parsers/ purchase-register CSV/XLSX and GSTR-2B JSON parsers
-src/taxrecon/services/       stateless reconcile orchestration, explanations, summaries
+src/taxrecon/services/       reconcile orchestration, explanations, summaries, snapshot store
 src/taxrecon/demo/           synthetic fixtures, manifest and showcase metrics
 src/taxrecon/api/            FastAPI routers, error envelope, request IDs
 src/taxrecon/db/             SQLAlchemy models and SQLite/Postgres engine helpers

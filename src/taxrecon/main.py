@@ -15,7 +15,7 @@ from taxrecon.api.errors import (
     validation_error_handler,
 )
 from taxrecon.api.middleware import RequestIdMiddleware
-from taxrecon.api.routers import demo, health, reconcile
+from taxrecon.api.routers import demo, health, reconcile, snapshots
 from taxrecon.config import get_settings
 from taxrecon.obs.logging import setup_logging
 
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(Exception, unhandled_error_handler)
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     app.include_router(reconcile.router, prefix="/api/v1", tags=["reconcile"])
+    app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
     app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
     return app
 

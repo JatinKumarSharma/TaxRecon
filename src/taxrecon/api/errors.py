@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
+    HTTP_413_REQUEST_ENTITY_TOO_LARGE,
     HTTP_422_UNPROCESSABLE_ENTITY,
     HTTP_500_INTERNAL_SERVER_ERROR,
 )
@@ -31,6 +32,16 @@ class TaxReconError(Exception):
 class IngestError(TaxReconError):
     status_code = HTTP_422_UNPROCESSABLE_ENTITY
     code = "ingest_rejected"
+
+
+class UploadTooLargeError(TaxReconError):
+    status_code = HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    code = "upload_too_large"
+
+
+class StorageLimitReachedError(TaxReconError):
+    status_code = HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    code = "storage_limit_reached"
 
 
 def error_response(

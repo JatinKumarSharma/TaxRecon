@@ -32,6 +32,41 @@ class Settings(BaseSettings):
     platform_llm_enabled: bool = False
     platform_guest_requests_per_day: int = 10
     platform_exceptions_per_request: int = 2
+    # Upload/storage caps (plan 05 §11.4). Unset values follow the edition:
+    # hosted 5 MB/upload and 25 MB/org; self-host 50 MB/upload, storage unlimited (0).
+    limit_upload_mb: int | None = Field(
+        default=None,
+        ge=1,
+        validation_alias=AliasChoices("LIMIT_UPLOAD_MB", "TAXRECON_LIMIT_UPLOAD_MB"),
+    )
+    limit_storage_per_org_mb: int | None = Field(
+        default=None,
+        ge=0,
+        validation_alias=AliasChoices(
+            "LIMIT_STORAGE_PER_ORG_MB", "TAXRECON_LIMIT_STORAGE_PER_ORG_MB"
+        ),
+    )
+
+    @property
+    def upload_limit_mb(self) -> int:
+        if self.limit_upload_mb is not None:
+            return self.limit_upload_mb
+        return 5 if self.edition == "hosted" else 50
+
+    @property
+    def storage_limit_mb(self) -> int:
+        if self.limit_storage_per_org_mb is not None:
+            return self.limit_storage_per_org_mb
+        return 25 if self.edition == "hosted" else 0
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.upload_limit_mb * 1024 * 1024
+
+    @property
+    def max_storage_bytes(self) -> int | None:
+        limit_mb = self.storage_limit_mb
+        return limit_mb * 1024 * 1024 if limit_mb > 0 else None
 
 
 @lru_cache(maxsize=1)
