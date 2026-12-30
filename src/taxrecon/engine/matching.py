@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -67,14 +68,18 @@ def _amount_score(a: InvoiceLine, b: InvoiceLine, tol: int) -> float:
     return max(0.0, 1.0 - diff / tol)
 
 
-def _date_score(a: InvoiceLine, b: InvoiceLine, window: int) -> float:
+def _date_days(a: InvoiceLine, b: InvoiceLine) -> int | None:
     try:
-        days = abs((parse_date(a.invoice_date) - parse_date(b.invoice_date)).days)
+        return abs((parse_date(a.invoice_date) - parse_date(b.invoice_date)).days)
     except ValueError:
+        return None
+
+
+def _date_score(a: InvoiceLine, b: InvoiceLine, window: int) -> float:
+    days = _date_days(a, b)
+    if days is None or days > window:
         return 0.0
-    if days > window:
-        return 0.0
-    return max(0.0, 1.0 - days / window)
+    return 1.0 - days / window
 
 
 def _within(a: int, b: int, tol: int) -> bool:
@@ -123,7 +128,10 @@ def _t2_score(a: InvoiceLine, b: InvoiceLine, t: MatchThresholds) -> tuple[float
     same_pan = not same_gstin and a.pan is not None and a.pan == b.pan
     if not (same_gstin or same_pan):
         return None
-    date_ok = _date_score(a, b, t.date_window_days) > 0
+    # The date window is inclusive: exactly 45 days apart is still a candidate
+    # (score contribution 0), 46 days is not (plan 05 §7.4).
+    days = _date_days(a, b)
+    date_ok = days is not None and days <= t.date_window_days
     amount_ok = _within(a.total_paise, b.total_paise, t.amount_tolerance_paise) or _within(
         a.taxable_paise, b.taxable_paise, t.amount_tolerance_paise
     )
@@ -143,9 +151,15 @@ def match(
     register: list[InvoiceLine],
     gstr2b: list[InvoiceLine],
     thresholds: MatchThresholds | None = None,
-    t3_lookup: object | None = None,
+    t3_lookup: Callable[[str, str], list[InvoiceLine]] | None = None,
+    period: str | None = None,
 ) -> MatchResult:
-    """Assign exactly one bucket per line (plan 05 §7.4)."""
+    """Assign exactly one bucket per line (plan 05 §7.4).
+
+    ``t3_lookup(side, period)`` returns the other side's lines from an adjacent
+    period; when it and ``period`` are given, still-unmatched lines are linked
+    across months as T3 carry-forwards (timing, not mismatch).
+    """
     t = thresholds or load_thresholds()
     outcomes: dict[str, MatchOutcome] = {}
     rejected_register = [ln for ln in register if ln.is_rcm]
@@ -263,6 +277,38 @@ def match(
             )
     for line_id in ambiguous:
         outcomes[line_id] = MatchOutcome(bucket="ambiguous", notes=["multiple_candidates"])
+
+    # T3 carry-forward (plan 05 §7.4, P1-10): timing links for still-unmatched
+    # lines from the other side's adjacent-period snapshots.
+    if t3_lookup is not None and period is not None:
+        from taxrecon.engine.carryforward import find_carry_hits
+
+        for open_lines, other_side in (
+            ([ln for ln in active_register if ln.line_id not in outcomes], "gstr2b"),
+            ([ln for ln in gstr2b if ln.line_id not in outcomes], "register"),
+        ):
+            if not open_lines:
+                continue
+            carry = find_carry_hits(
+                open_lines,
+                other_side=other_side,
+                period=period,
+                lookup=t3_lookup,
+                thresholds=t,
+            )
+            for line_id, hit in carry.hits.items():
+                outcomes[line_id] = MatchOutcome(
+                    bucket="matched",
+                    tier=3,
+                    score=hit.score,
+                    counterpart_line_id=hit.other_line_id,
+                    method=f"t3_carry_from:{hit.period}",
+                    notes=[f"carry_from:{hit.period}"],
+                )
+            for line_id in carry.ambiguous:
+                outcomes[line_id] = MatchOutcome(
+                    bucket="ambiguous", notes=["multiple_carry_candidates"]
+                )
 
     for ln in active_register:
         if ln.line_id not in outcomes:
