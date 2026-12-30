@@ -39,7 +39,7 @@ from taxrecon.engine.normalise import (
     mark_duplicates,
     period_of,
 )
-from taxrecon.engine.parsers import parse_gstr2b, parse_register
+from taxrecon.engine.parsers import ParsedFile, parse_gstr2b, parse_register
 from taxrecon.services.snapshots import PERIOD_RE, SnapshotStore
 
 MAX_JOB_ATTEMPTS = 3
@@ -415,7 +415,9 @@ class RunService:
             },
         }
 
-    def _parse_snapshot(self, snapshot: Snapshot, content: bytes, max_rows: int):
+    def _parse_snapshot(
+        self, snapshot: Snapshot, content: bytes, max_rows: int
+    ) -> ParsedFile:
         if snapshot.kind == "register":
             return parse_register(content, snapshot.filename, snapshot.period, max_rows)
         if snapshot.kind == "gstr2b":
