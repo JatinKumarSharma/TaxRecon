@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -143,17 +144,27 @@ def parse_date(iso_date: str) -> date:
 
 
 def mark_duplicates(lines: list[InvoiceLine]) -> None:
-    """Flag all-but-first of (same side, gstin, key, total within Rs 1)."""
-    seen: dict[tuple[str, str, str, int], int] = {}
+    """Flag all-but-first of (same side, gstin, key, total within Rs 1).
+
+    The tolerance is inclusive: a difference of exactly 100 paise (Rs 1.00)
+    counts as a duplicate, 101 paise does not (plan 05 §7.3).
+    """
+    groups: dict[tuple[str, str, str], list[InvoiceLine]] = {}
     for line in lines:
         if not line.invoice_key:
             continue
-        total_bucket = line.total_paise // 100
-        k = (line.side, line.gstin, line.invoice_key, total_bucket)
-        if k in seen:
-            line.is_duplicate = True
-        else:
-            seen[k] = 1
+        key = (line.side, line.gstin.upper(), line.invoice_key)
+        groups.setdefault(key, []).append(line)
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        seen_totals: list[int] = []
+        for line in group:
+            low = bisect.bisect_left(seen_totals, line.total_paise - 100)
+            high = bisect.bisect_right(seen_totals, line.total_paise + 100)
+            if high > low:
+                line.is_duplicate = True
+            bisect.insort(seen_totals, line.total_paise)
 
 
 def build_line(**kwargs: object) -> InvoiceLine:
