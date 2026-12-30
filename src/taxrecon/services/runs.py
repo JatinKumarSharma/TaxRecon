@@ -415,9 +415,7 @@ class RunService:
             },
         }
 
-    def _parse_snapshot(
-        self, snapshot: Snapshot, content: bytes, max_rows: int
-    ) -> ParsedFile:
+    def _parse_snapshot(self, snapshot: Snapshot, content: bytes, max_rows: int) -> ParsedFile:
         if snapshot.kind == "register":
             return parse_register(content, snapshot.filename, snapshot.period, max_rows)
         if snapshot.kind == "gstr2b":
