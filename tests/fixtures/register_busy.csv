@@ -1,0 +1,10 @@
+Bill No,Bill Date,Party Name,Ledger Name,Party GSTIN,Taxable Amount,IGST Amount,CGST Amount,SGST Amount,Cess Amount,Total Amount,Voucher Type,RCM
+BS-3001,03-10-2026,Northstar Fabrics,Northstar Fabrics,27AAAPZ1234C1Z2,6400.00,1152.00,0.00,0.00,0.00,7552.00,Purchase,No
+BS-3002,06-10-2026,Deccan Yarns,Deccan Yarns,29AAACR1234F1ZQ,2900.00,0.00,261.00,261.00,0.00,3422.00,Purchase,No
+BS-3003,10-10-2026,Coast Traders,Coast Traders,06AACCG5678K1Z9,7800.00,1404.00,0.00,0.00,0.00,9204.00,Purchase,No
+BS-3004,13-10-2026,Northstar Fabrics,Northstar Fabrics,27AAAPZ1234C1Z2,3300.00,0.00,297.00,297.00,0.00,3894.00,Purchase,Yes
+BS-3005,17-10-2026,Deccan Yarns,Deccan Yarns,29AAACR1234F1ZQ,2100.00,0.00,189.00,189.00,0.00,2478.00,Credit Note,No
+BS-3006,20-10-2026,Coast Traders,Coast Traders,06AACCG5678K1Z9,4450.75,0.00,400.57,400.57,0.00,5251.89,Purchase,No
+BS-3007,25-10-2026,Northstar Fabrics,Northstar Fabrics,27AAAPZ1234C1Z2,5200.00,936.00,0.00,0.00,0.00,6136.00,Debit Note,No
+BS-3008,29-10-2026,Deccan Yarns,Deccan Yarns,29AAACR1234F1ZQ,8600.00,1548.00,0.00,0.00,0.00,10148.00,Purchase,No
+Grand Total,,,,,40750.75,5040.00,1147.57,1147.57,0.00,48085.89,,

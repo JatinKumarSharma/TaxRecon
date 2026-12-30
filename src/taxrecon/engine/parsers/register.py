@@ -1,12 +1,19 @@
-"""Purchase-register CSV/XLSX parser (Tally/Zoho/Busy-style exports, plan 05 §7.2)."""
+"""Purchase-register parsing core shared by the CSV and XLSX readers (plan 05 §7.2).
+
+Column aliases come from ``rules/ingest_mappings.yaml`` (Tally/Zoho/Busy plus a
+generic union). ``parse_register`` dispatches by file extension to
+``register_csv.parse_register_csv`` or ``register_xlsx.parse_register_xlsx``;
+both share the header detection, row mapping and validation implemented here.
+"""
 
 from __future__ import annotations
 
-import csv
-import io
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
+
+import yaml
 
 from taxrecon.api.errors import IngestError
 from taxrecon.engine.money import MoneyParseError, parse_money_paise
@@ -21,73 +28,12 @@ from taxrecon.engine.parsers.common import (
 
 MAX_ROWS = 5_000
 MAX_CSV_FIELD = 2_000
+HEADER_WINDOW = 10
 
-# Canonical field -> accepted header aliases (normalised: lower-case alphanumeric only).
-COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
-    "gstin": (
-        "gstin",
-        "suppliergstin",
-        "partygstin",
-        "vendorgstin",
-        "gstinuin",
-        "gstinofsupplier",
-        "suppliergst",
-    ),
-    "invoice_no": (
-        "invoiceno",
-        "invoicenumber",
-        "invno",
-        "billno",
-        "billnumber",
-        "voucherno",
-        "vouchernumber",
-        "invoicenum",
-        "billnum",
-    ),
-    "invoice_date": (
-        "invoicedate",
-        "billdate",
-        "voucherdate",
-        "invdate",
-        "date",
-    ),
-    "taxable_value": (
-        "taxablevalue",
-        "taxableamount",
-        "taxable",
-        "taxableval",
-        "assessablevalue",
-    ),
-    "total": (
-        "total",
-        "invoicetotal",
-        "totalamount",
-        "totalvalue",
-        "grandtotal",
-        "billamount",
-        "invoicevalue",
-        "totalinvoicevalue",
-    ),
-    "igst": ("igst", "igstamount", "integratedtax"),
-    "cgst": ("cgst", "cgstamount", "centraltax"),
-    "sgst": ("sgst", "sgstamount", "statetax", "utgst", "utgstamount"),
-    "cess": ("cess", "cessamount"),
-    "doc_type": ("doctype", "documenttype", "type", "vouchertype", "invoicetype"),
-    "is_rcm": ("rcm", "isrcm", "reversecharge", "reversechargeapplicable"),
-    "party_name": (
-        "partyname",
-        "suppliername",
-        "vendorname",
-        "party",
-        "supplier",
-        "name",
-    ),
-}
+MAPPINGS_PATH = Path(__file__).resolve().parents[2] / "rules" / "ingest_mappings.yaml"
+SPECIFIC_SOURCES = ("tally", "zoho", "busy")
 
 REQUIRED = ("gstin", "invoice_no", "invoice_date", "taxable_value", "total")
-ALIAS_LOOKUP = {
-    alias: canonical for canonical, aliases in COLUMN_ALIASES.items() for alias in aliases
-}
 
 _TRUTHY = {"y", "yes", "true", "1", "rcm", "reverse charge"}
 
@@ -96,6 +42,70 @@ _TRUTHY = {"y", "yes", "true", "1", "rcm", "reverse charge"}
 class ParsedFile:
     lines: list[InvoiceLine]
     report: IngestReport
+
+
+@dataclass(frozen=True)
+class RegisterSource:
+    """One register source's column aliases (plan 05 §7.2)."""
+
+    name: str
+    label: str
+    aliases: dict[str, tuple[str, ...]]
+
+
+@dataclass(frozen=True)
+class IngestMappings:
+    """Loaded ``ingest_mappings.yaml``: per-source aliases plus the merged union."""
+
+    specific_sources: tuple[RegisterSource, ...]
+    generic: RegisterSource
+    alias_lookup: dict[str, str]
+    required: tuple[str, ...]
+    expected_columns: tuple[str, ...]
+
+    def detect_source(self, header_row: list[object]) -> RegisterSource:
+        """Best-matching specific source for a header row, else ``generic``."""
+        headers = {_norm_header(cell) for cell in header_row}
+        best: RegisterSource | None = None
+        best_score = 0
+        for source in self.specific_sources:
+            source_aliases = {alias for aliases in source.aliases.values() for alias in aliases}
+            score = len(headers & source_aliases)
+            if score > best_score:
+                best, best_score = source, score
+        return self.generic if best is None else best
+
+
+@lru_cache(maxsize=1)
+def load_ingest_mappings() -> IngestMappings:
+    """Load ``rules/ingest_mappings.yaml`` (cached; tests reload via cache_clear)."""
+    data = yaml.safe_load(MAPPINGS_PATH.read_text(encoding="utf-8")) or {}
+    sources: dict[str, RegisterSource] = {}
+    for name, spec in (data.get("sources") or {}).items():
+        sources[str(name)] = RegisterSource(
+            name=str(name),
+            label=str((spec or {}).get("label") or name),
+            aliases={
+                str(field): tuple(aliases)
+                for field, aliases in ((spec or {}).get("columns") or {}).items()
+            },
+        )
+    specific = tuple(sources[name] for name in SPECIFIC_SOURCES if name in sources)
+    generic = sources.get("generic") or RegisterSource(
+        name="generic", label="Generic purchase register", aliases={}
+    )
+    alias_lookup: dict[str, str] = {}
+    for source in (*specific, generic):
+        for canonical, aliases in source.aliases.items():
+            for alias in aliases:
+                alias_lookup.setdefault(alias, canonical)
+    return IngestMappings(
+        specific_sources=specific,
+        generic=generic,
+        alias_lookup=alias_lookup,
+        required=tuple(data.get("required") or REQUIRED),
+        expected_columns=tuple(generic.aliases),
+    )
 
 
 def _norm_header(value: object) -> str:
@@ -110,75 +120,38 @@ def _cell_str(value: object) -> str:
     return str(value).strip()
 
 
-def _read_csv_rows(content: bytes) -> list[list[object]]:
-    text: str | None = None
-    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
-        try:
-            text = content.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-    if text is None:
-        raise IngestError("register file could not be decoded as text")
-    reader = csv.reader(io.StringIO(text))
-    rows: list[list[object]] = []
-    for row in reader:
-        if len(row) > 60:
-            raise IngestError("register file has too many columns")
-        rows.append([cell[:MAX_CSV_FIELD] for cell in row])
-    return rows
-
-
-def _read_xlsx_rows(content: bytes) -> list[list[object]]:
-    try:
-        from openpyxl import load_workbook
-    except ImportError as exc:  # pragma: no cover - dependency is declared
-        raise IngestError("XLSX support is not installed on this server") from exc
-    try:
-        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-    except Exception as exc:  # openpyxl raises several parser exceptions
-        raise IngestError("register XLSX file could not be opened") from exc
-    try:
-        ws = wb.worksheets[0]
-        rows: list[list[object]] = []
-        for idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
-            if idx > MAX_ROWS + 100:
-                raise IngestError(
-                    "register file has too many rows",
-                    details={"limit": MAX_ROWS},
-                )
-            rows.append(list(row))
-        return rows
-    finally:
-        wb.close()
-
-
-def _map_header(row: list[object]) -> dict[str, int]:
+def _map_header(row: list[object], alias_lookup: dict[str, str]) -> dict[str, int]:
     mapped: dict[str, int] = {}
     for idx, cell in enumerate(row):
-        canonical = ALIAS_LOOKUP.get(_norm_header(cell))
+        canonical = alias_lookup.get(_norm_header(cell))
         if canonical and canonical not in mapped:
             mapped[canonical] = idx
     return mapped
 
 
-def _find_header(rows: list[list[object]]) -> tuple[int, dict[str, int]] | None:
+def _find_header(
+    rows: list[list[object]], mappings: IngestMappings
+) -> tuple[int, dict[str, int], str] | None:
+    """Return (header row index, canonical->column map, detected source) or None."""
     best: tuple[int, dict[str, int]] | None = None
-    for idx, row in enumerate(rows[:10]):
-        mapping = _map_header(row)
-        if all(col in mapping for col in REQUIRED):
-            return idx, mapping
+    for idx, row in enumerate(rows[:HEADER_WINDOW]):
+        mapping = _map_header(row, mappings.alias_lookup)
+        if all(col in mapping for col in mappings.required):
+            return idx, mapping, mappings.detect_source(row).name
         if best is None or len(mapping) > len(best[1]):
             best = (idx, mapping)
-    if best and len(best[1]) >= 2 and not all(col in best[1] for col in REQUIRED):
-        missing = [col for col in REQUIRED if col not in best[1]]
+    if best and len(best[1]) >= 2 and not all(col in best[1] for col in mappings.required):
+        missing = [col for col in mappings.required if col not in best[1]]
+        source = mappings.detect_source(rows[best[0]])
         available = [_cell_str(c) for c in rows[best[0]] if _cell_str(c)]
         raise IngestError(
             "register is missing required columns: " + ", ".join(missing),
             details={
                 "missing_columns": missing,
                 "available_columns": available,
-                "expected_columns": list(COLUMN_ALIASES),
+                "expected_columns": list(mappings.expected_columns),
+                "source": source.name,
+                "source_label": source.label,
             },
         )
     return None
@@ -209,32 +182,31 @@ def _period_ok(iso_date: str, period: str) -> bool:
     return -1 <= delta <= 1
 
 
-def parse_register(content: bytes, filename: str, period: str) -> ParsedFile:
-    """Parse a purchase register CSV/XLSX into normalised lines + an ingest report."""
-    if not content:
-        raise IngestError("register file is empty")
-    ext = Path(filename).suffix.lower()
-    if ext not in {".csv", ".xlsx"}:
-        raise IngestError(
-            "register must be a .csv or .xlsx file",
-            details={"accepted": [".csv", ".xlsx"], "filename": filename},
-        )
+def parse_register_rows(
+    content: bytes,
+    filename: str,
+    period: str,
+    *,
+    fmt: str,
+    rows: list[list[object]],
+) -> ParsedFile:
+    """Shared pipeline over raw grid rows: header detection, mapping, validation."""
+    mappings = load_ingest_mappings()
     report = IngestReport(
         filename=filename,
         kind="register",
-        format=ext.lstrip("."),
+        format=fmt,
         sha256=fingerprint(content),
         size_bytes=len(content),
     )
-    rows = _read_xlsx_rows(content) if ext == ".xlsx" else _read_csv_rows(content)
-    header = _find_header(rows)
+    header = _find_header(rows, mappings)
     if header is None:
         raise fail_ingest(
             report,
             "could not find a purchase-register header row in the first 10 rows",
-            {"expected_columns": list(COLUMN_ALIASES)},
+            {"expected_columns": list(mappings.expected_columns)},
         )
-    header_idx, mapping = header
+    header_idx, mapping, _source = header
     lines: list[InvoiceLine] = []
     data_index = 0
 
@@ -391,3 +363,22 @@ def parse_register(content: bytes, filename: str, period: str) -> ParsedFile:
     if not lines:
         raise fail_ingest(report, "register has no valid data rows")
     return ParsedFile(lines=lines, report=report)
+
+
+def parse_register(content: bytes, filename: str, period: str) -> ParsedFile:
+    """Parse a purchase register CSV/XLSX into normalised lines + an ingest report."""
+    if not content:
+        raise IngestError("register file is empty")
+    ext = Path(filename).suffix.lower()
+    if ext == ".csv":
+        from taxrecon.engine.parsers.register_csv import parse_register_csv
+
+        return parse_register_csv(content, filename, period)
+    if ext == ".xlsx":
+        from taxrecon.engine.parsers.register_xlsx import parse_register_xlsx
+
+        return parse_register_xlsx(content, filename, period)
+    raise IngestError(
+        "register must be a .csv or .xlsx file",
+        details={"accepted": [".csv", ".xlsx"], "filename": filename},
+    )

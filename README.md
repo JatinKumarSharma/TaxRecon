@@ -39,8 +39,10 @@ All errors use one envelope: `{"error": {"code", "message", "details", "request_
 | `GET /api/v1/showcase/metrics` | Eval-gate numbers read from the committed report |
 
 The repository also adds `POST /api/v1/snapshots` for the persistent snapshot store (P1-02
-below). Its router is not registered inside the stateless Vercel function (detected via the
-`VERCEL` environment variable), so the demo exposes no database-backed routes.
+below), plus `GET /api/v1/snapshots/template/{kind}` serving sample uploads for `register`
+(CSV) and `gstr2b` (JSON) (P1-04). The router is not registered inside the stateless Vercel
+function (detected via the `VERCEL` environment variable), so the demo exposes no
+database-backed routes.
 
 ## Measured, not asserted
 

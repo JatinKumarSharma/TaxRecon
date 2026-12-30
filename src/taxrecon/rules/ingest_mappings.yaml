@@ -1,0 +1,94 @@
+# Purchase-register column aliases per source (plan 05 §7.2, P1-04).
+#
+# Keys under `columns` are canonical fields; values are accepted header aliases.
+# Matching is case/spacing/punctuation-insensitive: headers are normalised to
+# lower-case alphanumerics before lookup ("Vendor GSTIN" -> "vendorgstin").
+# `generic` is the full alias union used for mapping; source detection (for
+# error messages) scores the header row against tally/zoho/busy only and falls
+# back to `generic` when no specific source matches.
+sources:
+  tally:
+    label: "Tally Prime / Tally ERP 9"
+    columns:
+      gstin: [gstin, partygstin]
+      invoice_no: [voucherno, vouchernumber]
+      invoice_date: [voucherdate]
+      taxable_value: [taxablevalue, assessablevalue]
+      total: [billamount, grandtotal, total]
+      igst: [igst, integratedtax]
+      cgst: [cgst, centraltax]
+      sgst: [sgst, statetax, utgst]
+      cess: [cess]
+      doc_type: [vouchertype, type]
+      is_rcm: [rcm, reversecharge]
+      party_name: [partyname, party]
+  zoho:
+    label: "Zoho Books"
+    columns:
+      gstin: [gstin, vendorgstin, suppliergstin]
+      invoice_no: [invoicenumber, invoiceno]
+      invoice_date: [invoicedate, date]
+      taxable_value: [taxablevalue]
+      total: [total, grandtotal, invoicevalue]
+      igst: [igst]
+      cgst: [cgst]
+      sgst: [sgst]
+      cess: [cess]
+      doc_type: [documenttype, invoicetype]
+      is_rcm: [reversechargeapplicable]
+      party_name: [vendorname, suppliername]
+  busy:
+    label: "Busy Accounting"
+    columns:
+      gstin: [gstin, partygstin, vendorgstin]
+      invoice_no: [billno, billnumber]
+      invoice_date: [billdate, date]
+      taxable_value: [taxablevalue, taxableamount]
+      total: [totalamount, total]
+      igst: [igst, igstamount]
+      cgst: [cgst, cgstamount]
+      sgst: [sgst, sgstamount]
+      cess: [cess, cessamount]
+      doc_type: [vouchertype, type]
+      is_rcm: [rcm, reversecharge]
+      party_name: [partyname, ledgername, party]
+  generic:
+    label: "Generic purchase register"
+    columns:
+      gstin: [gstin, suppliergstin, partygstin, vendorgstin, gstinuin, gstinofsupplier, suppliergst]
+      invoice_no:
+        - invoiceno
+        - invoicenumber
+        - invno
+        - billno
+        - billnumber
+        - voucherno
+        - vouchernumber
+        - invoicenum
+        - billnum
+      invoice_date: [invoicedate, billdate, voucherdate, invdate, date]
+      taxable_value: [taxablevalue, taxableamount, taxable, taxableval, assessablevalue]
+      total:
+        - total
+        - invoicetotal
+        - totalamount
+        - totalvalue
+        - grandtotal
+        - billamount
+        - invoicevalue
+        - totalinvoicevalue
+      igst: [igst, igstamount, integratedtax]
+      cgst: [cgst, cgstamount, centraltax]
+      sgst: [sgst, sgstamount, statetax, utgst, utgstamount]
+      cess: [cess, cessamount]
+      doc_type: [doctype, documenttype, type, vouchertype, invoicetype]
+      is_rcm: [rcm, isrcm, reversecharge, reversechargeapplicable]
+      party_name:
+        - partyname
+        - suppliername
+        - vendorname
+        - party
+        - supplier
+        - name
+        - ledgername
+required: [gstin, invoice_no, invoice_date, taxable_value, total]
