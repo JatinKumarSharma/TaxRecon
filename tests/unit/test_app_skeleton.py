@@ -77,15 +77,17 @@ def test_log_line_is_json_and_redacted() -> None:
     assert parsed["request_id"] == "-"
 
 
-def test_snapshots_route_registered_outside_vercel() -> None:
+def test_db_backed_routes_registered_outside_vercel() -> None:
     paths = set(create_app().openapi()["paths"])
     assert "/api/v1/snapshots" in paths
+    assert "/api/v1/runs" in paths
     assert "/api/v1/demo/run" in paths
 
 
-def test_snapshots_route_absent_on_vercel(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_db_backed_routes_absent_on_vercel(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("VERCEL", "1")
     paths = set(create_app().openapi()["paths"])
     assert "/api/v1/snapshots" not in paths
+    assert "/api/v1/runs" not in paths
     assert "/api/v1/health" in paths
     assert "/api/v1/demo/run" in paths

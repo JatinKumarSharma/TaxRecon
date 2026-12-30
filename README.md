@@ -39,8 +39,13 @@ All errors use one envelope: `{"error": {"code", "message", "details", "request_
 | `GET /api/v1/showcase/metrics` | Eval-gate numbers read from the committed report |
 
 The repository also adds `POST /api/v1/snapshots` for the persistent snapshot store (P1-02
-below), plus `GET /api/v1/snapshots/template/{kind}` serving sample uploads for `register`
-(CSV) and `gstr2b` (JSON) (P1-04). The router is not registered inside the stateless Vercel
+below), `GET /api/v1/snapshots/template/{kind}` serving sample uploads for `register` (CSV)
+and `gstr2b` (JSON) (P1-04), and the DB-backed run pipeline (P1-07): `POST /api/v1/runs`
+queues a reconciliation over the period's latest snapshots (`202` + run id; `409
+run_in_progress` while a run is queued or running), a DB job worker claims and executes it
+(per-org Postgres advisory lock, lease + retry, stale leases re-queued at boot), and
+`GET /api/v1/runs/{id}` and `GET /api/v1/runs/{id}/results` expose status, bucket/tier
+summary and line-level results. These routers are not registered inside the stateless Vercel
 function (detected via the `VERCEL` environment variable), so the demo exposes no
 database-backed routes.
 
@@ -160,7 +165,7 @@ This Vercel deployment intentionally does not implement the Render/Neon/GHCR arc
 api/index.py                 Vercel Python function entry point
 src/taxrecon/engine/         normalisation, GSTIN validation and T0–T2 matching
 src/taxrecon/engine/parsers/ purchase-register CSV/XLSX and GSTR-2B JSON parsers
-src/taxrecon/services/       reconcile orchestration, explanations, summaries, snapshot store
+src/taxrecon/services/       reconcile orchestration, snapshot store, run service + job worker
 src/taxrecon/demo/           synthetic fixtures, manifest and showcase metrics
 src/taxrecon/api/            FastAPI routers, error envelope, request IDs
 src/taxrecon/db/             SQLAlchemy models and SQLite/Postgres engine helpers

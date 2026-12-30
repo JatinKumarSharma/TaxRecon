@@ -189,6 +189,7 @@ def parse_register_rows(
     *,
     fmt: str,
     rows: list[list[object]],
+    max_rows: int = MAX_ROWS,
 ) -> ParsedFile:
     """Shared pipeline over raw grid rows: header detection, mapping, validation."""
     mappings = load_ingest_mappings()
@@ -347,11 +348,11 @@ def parse_register_rows(
 
     if report.rows_total == 0:
         raise fail_ingest(report, "register contains no data rows")
-    if report.rows_total > MAX_ROWS:
+    if report.rows_total > max_rows:
         raise fail_ingest(
             report,
-            f"register has more than {MAX_ROWS:,} rows; split the file by month",
-            {"limit": MAX_ROWS},
+            f"register has more than {max_rows:,} rows; split the file by month",
+            {"limit": max_rows},
         )
     if report.rows_rejected > 0 and report.rows_rejected / report.rows_total > 0.05:
         raise fail_ingest(
@@ -365,7 +366,9 @@ def parse_register_rows(
     return ParsedFile(lines=lines, report=report)
 
 
-def parse_register(content: bytes, filename: str, period: str) -> ParsedFile:
+def parse_register(
+    content: bytes, filename: str, period: str, max_rows: int = MAX_ROWS
+) -> ParsedFile:
     """Parse a purchase register CSV/XLSX into normalised lines + an ingest report."""
     if not content:
         raise IngestError("register file is empty")
@@ -373,11 +376,11 @@ def parse_register(content: bytes, filename: str, period: str) -> ParsedFile:
     if ext == ".csv":
         from taxrecon.engine.parsers.register_csv import parse_register_csv
 
-        return parse_register_csv(content, filename, period)
+        return parse_register_csv(content, filename, period, max_rows)
     if ext == ".xlsx":
         from taxrecon.engine.parsers.register_xlsx import parse_register_xlsx
 
-        return parse_register_xlsx(content, filename, period)
+        return parse_register_xlsx(content, filename, period, max_rows)
     raise IngestError(
         "register must be a .csv or .xlsx file",
         details={"accepted": [".csv", ".xlsx"], "filename": filename},

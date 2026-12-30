@@ -215,7 +215,9 @@ def _parse_row(
     return parsed, None
 
 
-def parse_gstr2b(content: bytes, filename: str, period: str) -> ParsedFile:
+def parse_gstr2b(
+    content: bytes, filename: str, period: str, max_rows: int = MAX_ROWS
+) -> ParsedFile:
     """Parse a GSTR-2B JSON export into normalised lines + an ingest report."""
     if not content:
         raise IngestError("GSTR-2B file is empty")
@@ -251,11 +253,11 @@ def parse_gstr2b(content: bytes, filename: str, period: str) -> ParsedFile:
         raise fail_ingest(report, exc.message, exc.details) from exc
     if not rows:
         raise fail_ingest(report, "GSTR-2B file contains no invoices in b2b or cdnr")
-    if len(rows) > MAX_ROWS:
+    if len(rows) > max_rows:
         raise fail_ingest(
             report,
-            f"GSTR-2B file has more than {MAX_ROWS:,} invoices; split the file by month",
-            {"limit": MAX_ROWS},
+            f"GSTR-2B file has more than {max_rows:,} invoices; split the file by month",
+            {"limit": max_rows},
         )
 
     lines: list[InvoiceLine] = []

@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
+    HTTP_409_CONFLICT,
     HTTP_413_REQUEST_ENTITY_TOO_LARGE,
     HTTP_422_UNPROCESSABLE_ENTITY,
     HTTP_500_INTERNAL_SERVER_ERROR,
@@ -42,6 +43,13 @@ class UploadTooLargeError(TaxReconError):
 class StorageLimitReachedError(TaxReconError):
     status_code = HTTP_413_REQUEST_ENTITY_TOO_LARGE
     code = "storage_limit_reached"
+
+
+class RunInProgressError(TaxReconError):
+    """Another queued/running recon run exists for the organisation."""
+
+    status_code = HTTP_409_CONFLICT
+    code = "run_in_progress"
 
 
 def error_response(

@@ -138,6 +138,10 @@ class SnapshotStore:
         self._settings = settings or get_settings()
 
     @property
+    def session_factory(self) -> sessionmaker[Session]:
+        return self._session_factory
+
+    @property
     def settings(self) -> Settings:
         return self._settings
 

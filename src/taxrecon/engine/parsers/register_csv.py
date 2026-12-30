@@ -9,6 +9,7 @@ from pathlib import Path
 from taxrecon.api.errors import IngestError
 from taxrecon.engine.parsers.register import (
     MAX_CSV_FIELD,
+    MAX_ROWS,
     ParsedFile,
     parse_register_rows,
 )
@@ -34,7 +35,9 @@ def read_register_csv(content: bytes) -> list[list[object]]:
     return rows
 
 
-def parse_register_csv(content: bytes, filename: str, period: str) -> ParsedFile:
+def parse_register_csv(
+    content: bytes, filename: str, period: str, max_rows: int = MAX_ROWS
+) -> ParsedFile:
     """Parse a purchase-register CSV into normalised lines + an ingest report."""
     if not content:
         raise IngestError("register file is empty")
@@ -49,4 +52,5 @@ def parse_register_csv(content: bytes, filename: str, period: str) -> ParsedFile
         period,
         fmt="csv",
         rows=read_register_csv(content),
+        max_rows=max_rows,
     )

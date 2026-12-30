@@ -46,12 +46,25 @@ class Settings(BaseSettings):
             "LIMIT_STORAGE_PER_ORG_MB", "TAXRECON_LIMIT_STORAGE_PER_ORG_MB"
         ),
     )
+    # Invoice lines accepted per uploaded file (plan 05 §11.4): hosted 5,000,
+    # self-host 20,000. Enforced when the run pipeline parses the stored bytes.
+    limit_lines_per_upload: int | None = Field(
+        default=None,
+        ge=1,
+        validation_alias=AliasChoices("LIMIT_LINES_PER_UPLOAD", "TAXRECON_LIMIT_LINES_PER_UPLOAD"),
+    )
 
     @property
     def upload_limit_mb(self) -> int:
         if self.limit_upload_mb is not None:
             return self.limit_upload_mb
         return 5 if self.edition == "hosted" else 50
+
+    @property
+    def lines_per_upload_limit(self) -> int:
+        if self.limit_lines_per_upload is not None:
+            return self.limit_lines_per_upload
+        return 5_000 if self.edition == "hosted" else 20_000
 
     @property
     def storage_limit_mb(self) -> int:

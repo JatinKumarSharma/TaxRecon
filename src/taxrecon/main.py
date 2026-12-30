@@ -17,7 +17,7 @@ from taxrecon.api.errors import (
     validation_error_handler,
 )
 from taxrecon.api.middleware import RequestIdMiddleware
-from taxrecon.api.routers import demo, health, reconcile, snapshots
+from taxrecon.api.routers import demo, health, reconcile, runs, snapshots
 from taxrecon.config import get_settings
 from taxrecon.obs.logging import setup_logging
 
@@ -35,9 +35,11 @@ def create_app() -> FastAPI:
     app.include_router(reconcile.router, prefix="/api/v1", tags=["reconcile"])
     if not os.environ.get("VERCEL"):
         # The stateless Vercel demo has no database and no writable data dir, so
-        # the DB-backed snapshot store (P1-02) is not registered there. The
-        # hosted edition (Render/Neon) and self-host keep it.
+        # the DB-backed routes (snapshot store P1-02, runs P1-07) are not
+        # registered there. The hosted edition (Render/Neon) and self-host keep
+        # them.
         app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
+        app.include_router(runs.router, prefix="/api/v1", tags=["runs"])
     app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
     return app
 

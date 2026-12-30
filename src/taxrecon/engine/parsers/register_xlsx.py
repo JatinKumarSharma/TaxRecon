@@ -38,7 +38,9 @@ def read_register_xlsx(content: bytes) -> list[list[object]]:
         wb.close()
 
 
-def parse_register_xlsx(content: bytes, filename: str, period: str) -> ParsedFile:
+def parse_register_xlsx(
+    content: bytes, filename: str, period: str, max_rows: int = MAX_ROWS
+) -> ParsedFile:
     """Parse a purchase-register XLSX into normalised lines + an ingest report."""
     if not content:
         raise IngestError("register file is empty")
@@ -53,4 +55,5 @@ def parse_register_xlsx(content: bytes, filename: str, period: str) -> ParsedFil
         period,
         fmt="xlsx",
         rows=read_register_xlsx(content),
+        max_rows=max_rows,
     )
