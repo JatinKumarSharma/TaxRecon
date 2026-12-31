@@ -282,6 +282,7 @@ def _summary_sheet(context: ExportContext, rows: list[ExportLine]) -> list[list[
 def render_buckets_xlsx(rows: list[ExportLine], context: ExportContext) -> bytes:
     wb = Workbook()
     summary = wb.active
+    assert summary is not None
     summary.title = "Summary"
     _style_header(summary, ["Field", "Value"])
     for row in _summary_sheet(context, rows)[1:]:
@@ -289,6 +290,7 @@ def render_buckets_xlsx(rows: list[ExportLine], context: ExportContext) -> bytes
 
     for bucket, sheet_name in BUCKET_SHEETS:
         sheet = wb.create_sheet(sheet_name)
+        assert sheet is not None
         bucket_rows = [row for row in rows if row.bucket == bucket]
         _write_table(
             sheet,
@@ -297,6 +299,7 @@ def render_buckets_xlsx(rows: list[ExportLine], context: ExportContext) -> bytes
         )
 
     duplicates = wb.create_sheet("Duplicates")
+    assert duplicates is not None
     _write_table(
         duplicates,
         BUCKETS_COLUMNS,
@@ -311,6 +314,7 @@ def render_buckets_xlsx(rows: list[ExportLine], context: ExportContext) -> bytes
 def render_exceptions_xlsx(rows: list[ExportLine], context: ExportContext) -> bytes:
     wb = Workbook()
     sheet = wb.active
+    assert sheet is not None
     sheet.title = "Exceptions"
     ordered = sorted(review_lines(rows), key=_bucket_sort_key)
     _write_table(
