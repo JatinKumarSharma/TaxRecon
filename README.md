@@ -45,9 +45,12 @@ queues a reconciliation over the period's latest snapshots (`202` + run id; `409
 run_in_progress` while a run is queued or running), a DB job worker claims and executes it
 (per-org Postgres advisory lock, lease + retry, stale leases re-queued at boot), and
 `GET /api/v1/runs/{id}` and `GET /api/v1/runs/{id}/results` expose status, bucket/tier
-summary and line-level results. These routers are not registered inside the stateless Vercel
-function (detected via the `VERCEL` environment variable), so the demo exposes no
-database-backed routes.
+summary and line-level results. Exports (P1-08) come from the same router:
+`GET /api/v1/runs/{id}/export?kind=buckets|exceptions&format=xlsx|csv` downloads the run's
+bucket workbook (a Summary sheet plus one sheet per bucket, plus Duplicates) or the exceptions
+list; amounts use Indian ₹ grouping (e.g. `₹1,23,45,678.90`). These routers are
+not registered inside the stateless Vercel function (detected via the `VERCEL` environment
+variable), so the demo exposes no database-backed routes.
 
 ## Measured, not asserted
 
@@ -163,7 +166,7 @@ This Vercel deployment intentionally does not implement the Render/Neon/GHCR arc
 
 ```text
 api/index.py                 Vercel Python function entry point
-src/taxrecon/engine/         normalisation, GSTIN validation and T0–T2 matching
+src/taxrecon/engine/         normalisation, GSTIN validation, T0-T3 matching, run report/exports
 src/taxrecon/engine/parsers/ purchase-register CSV/XLSX and GSTR-2B JSON parsers
 src/taxrecon/services/       reconcile orchestration, snapshot store, run service + job worker
 src/taxrecon/demo/           synthetic fixtures, manifest and showcase metrics

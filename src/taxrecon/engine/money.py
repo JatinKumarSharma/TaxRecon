@@ -39,3 +39,29 @@ def parse_money_paise(raw: int | float | str | Decimal | None) -> int:
     if value != value.quantize(Decimal("0.01")):
         raise MoneyParseError(f"more than 2 decimal places: {raw!r}")
     return int(value * 100)
+
+
+def group_indian(rupees: int) -> str:
+    """Group an integer rupee count in the Indian system: 1,23,45,678."""
+    digits = str(abs(rupees))
+    if len(digits) <= 3:
+        return digits
+    head, tail = digits[:-3], digits[-3:]
+    parts: list[str] = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    parts.insert(0, head)
+    return ",".join(parts) + "," + tail
+
+
+def format_rupees(paise: int, *, signed: bool = False) -> str:
+    """Format integer paise as ₹ with Indian grouping: ₹1,23,45,678.90.
+
+    Formatting only happens at the edge (ADR-0009); arithmetic stays in paise.
+    """
+    rounded = int(paise)
+    sign = "-" if rounded < 0 else ("+" if signed and rounded > 0 else "")
+    absolute = abs(rounded)
+    rupees, fraction = divmod(absolute, 100)
+    return f"{sign}₹{group_indian(rupees)}.{fraction:02d}"

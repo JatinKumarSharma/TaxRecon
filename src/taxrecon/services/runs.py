@@ -23,7 +23,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from taxrecon import __version__
-from taxrecon.api.errors import IngestError, RunInProgressError
+from taxrecon.api.errors import IngestError, RunInProgressError, TaxReconError
 from taxrecon.db.engine import advisory_xact_lock, session_scope
 from taxrecon.db.models import InvoiceLine as InvoiceLineORM
 from taxrecon.db.models import Job, Match, ReconRun, Snapshot, utcnow
@@ -40,6 +40,14 @@ from taxrecon.engine.normalise import (
     period_of,
 )
 from taxrecon.engine.parsers import ParsedFile, parse_gstr2b, parse_register
+from taxrecon.engine.report import (
+    ExportContext,
+    ExportLine,
+    render_buckets_csv,
+    render_buckets_xlsx,
+    render_exceptions_csv,
+    render_exceptions_xlsx,
+)
 from taxrecon.services.snapshots import PERIOD_RE, SnapshotStore
 
 MAX_JOB_ATTEMPTS = 3
@@ -473,6 +481,95 @@ class RunService:
             run.error = error
             run.finished_at = utcnow()
 
+    # -- exports ---------------------------------------------------------------
+
+    def get_export(
+        self, org_id: str, run_id: str, *, kind: str, fmt: str
+    ) -> tuple[bytes, str, str] | None:
+        """Build the requested export bytes for a run (P1-08).
+
+        Returns ``(content, filename, media_type)`` or ``None`` when the run
+        does not exist for the org. ``kind``/``fmt`` are validated by the router.
+        """
+        with session_scope(self._session_factory) as session:
+            run = session.get(ReconRun, run_id)
+            if run is None or run.org_id != org_id:
+                return None
+            if run.status in ("queued", "running"):
+                raise RunInProgressError(
+                    "The run is not completed yet; exports are available once it finishes",
+                    details={"run_id": run_id, "status": run.status},
+                )
+
+            matches = session.scalars(
+                select(Match).where(Match.org_id == org_id, Match.run_id == run_id)
+            ).all()
+            match_by_reg: dict[str, Match] = {}
+            match_by_2b: dict[str, Match] = {}
+            for row in matches:
+                if row.register_line_id:
+                    match_by_reg[row.register_line_id] = row
+                if row.gstr2b_line_id:
+                    match_by_2b[row.gstr2b_line_id] = row
+
+            referenced_ids = set(match_by_reg) | set(match_by_2b)
+            rcm_rows = session.scalars(
+                select(InvoiceLineORM).where(
+                    InvoiceLineORM.org_id == org_id,
+                    InvoiceLineORM.snapshot_id.in_(list(run.snapshot_ids_json or [])),
+                    InvoiceLineORM.is_rcm.is_(True),
+                )
+            ).all()
+            ids = referenced_ids | {row.id for row in rcm_rows}
+            lines_by_id: dict[str, InvoiceLineORM] = {}
+            if ids:
+                lines_by_id = {
+                    row.id: row
+                    for row in session.scalars(
+                        select(InvoiceLineORM).where(InvoiceLineORM.id.in_(ids))
+                    ).all()
+                }
+
+            export_rows = [
+                _export_line(line, match_by_reg.get(line.id) or match_by_2b.get(line.id))
+                for line in lines_by_id.values()
+            ]
+            context = ExportContext(
+                period=run.period,
+                engine_version=run.engine_version,
+                rules_version=run.rules_version,
+                summary=dict(run.summary_json or {}),
+            )
+
+        if kind == "buckets":
+            if fmt == "xlsx":
+                return (
+                    render_buckets_xlsx(export_rows, context),
+                    f"taxrecon-{run.period}-buckets.xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            return (
+                render_buckets_csv(export_rows),
+                f"taxrecon-{run.period}-buckets.csv",
+                "text/csv",
+            )
+        if kind == "exceptions":
+            if fmt == "xlsx":
+                return (
+                    render_exceptions_xlsx(export_rows, context),
+                    f"taxrecon-{run.period}-exceptions.xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            return (
+                render_exceptions_csv(export_rows, run.period),
+                f"taxrecon-{run.period}-exceptions.csv",
+                "text/csv",
+            )
+        raise TaxReconError(
+            f"Unknown export kind {kind!r}",
+            details={"kind": kind, "allowed": ["buckets", "exceptions"]},
+        )
+
     # -- reads ---------------------------------------------------------------------
 
     def get_run(self, org_id: str, run_id: str) -> dict[str, Any] | None:
@@ -572,3 +669,68 @@ def _line_dict(row: InvoiceLineORM | None) -> dict[str, Any] | None:
         "is_rcm": row.is_rcm,
         "is_duplicate": row.is_duplicate,
     }
+
+
+def _export_line(line: InvoiceLineORM, match_row: Match | None) -> ExportLine:
+    """Flatten a line + its match row (if any) into an export record."""
+    raw = dict(line.raw_json or {})
+    invoice_date = line.invoice_date.isoformat() if line.invoice_date else ""
+    if match_row is not None:
+        method_notes = dict(match_row.method_notes_json or {})
+        notes = tuple(str(n) for n in method_notes.get("notes", []) or [])
+        tax_diff: dict[str, int] | None = None
+        if match_row.tax_diff_json:
+            diff = {str(k): int(v) for k, v in dict(match_row.tax_diff_json).items()}
+            if line.side == "gstr2b":  # stored deltas are register-perspective
+                diff = {head: -delta for head, delta in diff.items()}
+            tax_diff = diff
+        return ExportLine(
+            line_id=line.id,
+            side=line.side,
+            gstin=line.gstin or "",
+            party_name=str(raw.get("party_name", "")),
+            invoice_no=line.invoice_no_raw or "",
+            invoice_date=invoice_date,
+            taxable_paise=line.taxable_paise,
+            igst_paise=line.igst_paise,
+            cgst_paise=line.cgst_paise,
+            sgst_paise=line.sgst_paise,
+            cess_paise=line.cess_paise,
+            total_paise=line.total_paise,
+            doc_type=line.doc_type,
+            is_rcm=line.is_rcm,
+            is_duplicate=line.is_duplicate,
+            bucket=match_row.bucket,
+            tier=match_row.tier or "",
+            score=match_row.score,
+            counterpart_id=(
+                match_row.gstr2b_line_id if line.side == "register" else match_row.register_line_id
+            ),
+            method=str(method_notes.get("method", "")),
+            notes=notes,
+            tax_diff=tax_diff,
+        )
+    return ExportLine(
+        line_id=line.id,
+        side=line.side,
+        gstin=line.gstin or "",
+        party_name=str(raw.get("party_name", "")),
+        invoice_no=line.invoice_no_raw or "",
+        invoice_date=invoice_date,
+        taxable_paise=line.taxable_paise,
+        igst_paise=line.igst_paise,
+        cgst_paise=line.cgst_paise,
+        sgst_paise=line.sgst_paise,
+        cess_paise=line.cess_paise,
+        total_paise=line.total_paise,
+        doc_type=line.doc_type,
+        is_rcm=line.is_rcm,
+        is_duplicate=line.is_duplicate,
+        bucket="rcm",
+        tier="",
+        score=None,
+        counterpart_id=None,
+        method="rcm_excluded",
+        notes=(),
+        tax_diff=None,
+    )

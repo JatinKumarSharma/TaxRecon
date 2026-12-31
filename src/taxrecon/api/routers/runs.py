@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from starlette.status import HTTP_404_NOT_FOUND
 
+from taxrecon.api.errors import TaxReconError
 from taxrecon.services.runs import RunService
 
 router = APIRouter()
@@ -64,3 +65,34 @@ def get_run_results(
     if results is None:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="run not found")
     return results
+
+
+@router.get("/runs/{run_id}/export")
+def export_run(
+    run_id: str,
+    service: Annotated[RunService, Depends(get_run_service)],
+    kind: Annotated[str, Query(description="buckets | exceptions")] = "buckets",
+    fmt: Annotated[str, Query(alias="format", description="xlsx | csv")] = "xlsx",
+) -> Response:
+    allowed_kinds = ("buckets", "exceptions")
+    allowed_formats = ("xlsx", "csv")
+    if kind not in allowed_kinds or fmt not in allowed_formats:
+        raise TaxReconError(
+            "Unsupported export kind or format",
+            details={
+                "kind": kind,
+                "format": fmt,
+                "kinds": list(allowed_kinds),
+                "formats": list(allowed_formats),
+            },
+        )
+    org_id = service.store.ensure_default_org()
+    built = service.get_export(org_id, run_id, kind=kind, fmt=fmt)
+    if built is None:
+        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="run not found")
+    content, filename, media_type = built
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
