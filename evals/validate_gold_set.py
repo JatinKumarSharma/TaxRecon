@@ -1,4 +1,4 @@
-"""Validate gold-v0.jsonl against gold_set/schema.json (plan 05 §18.2)."""
+"""Validate gold-v1.jsonl against gold_set/schema.json (plan 05 §18.2)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ GOLD_SET_DIR = HERE / "gold_set"
 
 def validate(path: Path | None = None) -> tuple[bool, list[str]]:
     schema = json.loads((GOLD_SET_DIR / "schema.json").read_text(encoding="utf-8"))
-    gold = path or GOLD_SET_DIR / "gold-v0.jsonl"
+    gold = path or GOLD_SET_DIR / "gold-v1.jsonl"
     errors: list[str] = []
     names: set[str] = set()
     for i, line in enumerate(gold.read_text(encoding="utf-8").splitlines(), 1):

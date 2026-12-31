@@ -38,7 +38,8 @@
         "cgst_paise": { "type": "integer", "minimum": 0 },
         "sgst_paise": { "type": "integer", "minimum": 0 },
         "cess_paise": { "type": "integer", "minimum": 0 },
-        "doc_type": { "enum": ["invoice", "credit_note", "debit_note"] }
+        "doc_type": { "enum": ["invoice", "credit_note", "debit_note", "amendment"] },
+        "amendment_of": { "type": "string" }
       }
     }
   }

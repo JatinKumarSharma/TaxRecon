@@ -56,15 +56,21 @@ variable), so the demo exposes no database-backed routes.
 
 The landing page reads its numbers from `/api/v1/showcase/metrics`, which is generated from the
 committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.json) (measured
-2026-12-28):
+2026-12-28). The engine is gated in CI on a larger gold set since 2026-12-31
+([`evals/reports/latest.json`](evals/reports/latest.json), task P1-09):
+
+- **160** synthetic gold cases (50 inherited from gold-v0 + 110 new), **132** expected register ↔ GSTR-2B pairs
+- **132 / 132** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
+- Gate thresholds: precision ≥ 0.995, recall ≥ 0.97, false matches ≤ 0 — **PASS** (runs in CI on every push, `.github/workflows/ci.yml`)
+
+The spike report remains as the historical record of the original 50-case set:
 
 - **50** synthetic gold cases, **39** expected register ↔ GSTR-2B pairs
 - **39 / 39** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
-- Gate thresholds: precision ≥ 0.995, recall ≥ 0.97, false matches ≤ 0 — **PASS**
 
-This is an execution-contract check on a small synthetic gold set for matching T0–T2. It does
+This is an execution-contract check on synthetic gold sets for the T0–T3 matcher. It does
 not measure tax correctness, real-client accuracy, question quality, or production latency. The
-gold set currently has no diagnosis entries because the diagnosis layer is not built.
+gold sets currently have no diagnosis entries because the diagnosis layer is not built.
 
 ### Synthetic demo ledger
 

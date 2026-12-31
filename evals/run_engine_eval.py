@@ -16,8 +16,8 @@ from taxrecon.engine import matching
 from taxrecon.engine.normalise import build_line
 
 EVALS_DIR = Path(__file__).resolve().parent
-GOLD = EVALS_DIR / "gold_set" / "gold-v0.jsonl"
-REPORT = EVALS_DIR / "reports" / "engine-spike.json"
+GOLD = EVALS_DIR / "gold_set" / "gold-v1.jsonl"
+REPORT = EVALS_DIR / "reports" / "latest.json"
 
 GATES = {
     "match_precision_min": 0.995,
@@ -58,6 +58,7 @@ def run_eval(gold_path: Path) -> dict:
                 sgst_paise=row.get("sgst_paise", 0),
                 cess_paise=row.get("cess_paise", 0),
                 doc_type=row.get("doc_type", "invoice"),
+                amendment_of=row.get("amendment_of"),
             )
             for row in case["register"]
         ]
@@ -75,6 +76,7 @@ def run_eval(gold_path: Path) -> dict:
                 sgst_paise=row.get("sgst_paise", 0),
                 cess_paise=row.get("cess_paise", 0),
                 doc_type=row.get("doc_type", "invoice"),
+                amendment_of=row.get("amendment_of"),
             )
             for row in case["gstr2b"]
         ]
