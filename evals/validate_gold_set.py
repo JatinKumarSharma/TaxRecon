@@ -20,7 +20,14 @@ def validate(path: Path | None = None) -> tuple[bool, list[str]]:
     for i, line in enumerate(gold.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
-        case = json.loads(line)
+        try:
+            case = json.loads(line)
+        except json.JSONDecodeError as exc:
+            errors.append(f"line {i}: not valid JSON: {exc.msg}")
+            continue
+        if not isinstance(case, dict):
+            errors.append(f"line {i}: case must be a JSON object")
+            continue
         try:
             jsonschema.validate(case, schema)
         except jsonschema.ValidationError as exc:
