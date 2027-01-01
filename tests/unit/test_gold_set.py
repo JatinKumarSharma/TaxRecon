@@ -16,7 +16,16 @@ assert _SPEC is not None and _SPEC.loader is not None
 _SPEC.loader.exec_module(_MODULE)
 validate = _MODULE.validate
 
+_SPEC_V2 = importlib.util.spec_from_file_location(
+    "validate_gold", ROOT / "evals" / "validate_gold.py"
+)
+_MODULE_V2 = importlib.util.module_from_spec(_SPEC_V2)  # type: ignore[arg-type]
+assert _SPEC_V2 is not None and _SPEC_V2.loader is not None
+_SPEC_V2.loader.exec_module(_MODULE_V2)
+validate_v2 = _MODULE_V2.validate
+
 GOLD_V1 = ROOT / "evals" / "gold_set" / "gold-v1.jsonl"
+GOLD_V2 = ROOT / "evals" / "gold_set" / "gold-v2.jsonl"
 
 VALID_CASE = {
     "name": "validator_sample_ok",
@@ -106,5 +115,142 @@ def test_validator_rejects_malformed_json(tmp_path: Path) -> None:
 def test_validator_rejects_non_object_line(tmp_path: Path) -> None:
     gold = _write_jsonl(tmp_path / "gold.jsonl", [json.dumps([1, 2, 3])])
     ok, errors = validate(gold)
+    assert not ok
+    assert any("must be a JSON object" in error for error in errors)
+
+
+VALID_CASE_V2 = {
+    "name": "validator_sample_ok_v2",
+    "kind": "match",
+    "split": "train",
+    "slices": ["exact"],
+    "register": [
+        {
+            "line_id": "r1",
+            "gstin": "27AAAPZ1234C1Z2",
+            "invoice_no": "INV-1",
+            "invoice_date": "2026-10-05",
+            "taxable_paise": 100000,
+            "total_paise": 118000,
+            "doc_type": "invoice",
+            "igst_paise": 18000,
+        }
+    ],
+    "gstr2b": [
+        {
+            "line_id": "b1",
+            "gstin": "27AAAPZ1234C1Z2",
+            "invoice_no": "INV-1",
+            "invoice_date": "2026-10-05",
+            "taxable_paise": 100000,
+            "total_paise": 118000,
+            "doc_type": "invoice",
+            "igst_paise": 18000,
+        }
+    ],
+    "expected_pairs": [{"register": "r1", "gstr2b": "b1", "tier": "auto", "diagnosis": "none"}],
+}
+
+
+def test_committed_gold_v2_validates() -> None:
+    ok, errors = validate_v2(GOLD_V2)
+    assert ok, errors
+
+
+def test_v2_validator_accepts_valid_sample(tmp_path: Path) -> None:
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [VALID_CASE_V2])
+    ok, errors = validate_v2(gold)
+    assert ok
+    assert errors == []
+
+
+def test_v2_validator_rejects_bad_schema_line(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["register"][0]["gstin"] = "not-a-gstin"  # fails the GSTIN pattern
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("gstin" in error for error in errors)
+
+
+def test_v2_validator_rejects_unknown_pair_reference(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["expected_pairs"] = [
+        {"register": "r1", "gstr2b": "b-does-not-exist", "tier": "auto", "diagnosis": "none"}
+    ]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("references unknown line ids" in error for error in errors)
+
+
+def test_v2_validator_rejects_pair_missing_tier_and_diagnosis(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["expected_pairs"] = [{"register": "r1", "gstr2b": "b1"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, _ = validate_v2(gold)
+    assert not ok
+
+
+def test_v2_validator_rejects_unknown_label_line(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["kind"] = "diagnosis"
+    bad["expected_pairs"] = []
+    bad["labels"] = [{"line": "b-does-not-exist", "cause": "rcm"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("references unknown line id" in error for error in errors)
+
+
+def test_v2_validator_match_case_must_not_carry_labels(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["labels"] = [{"line": "r1", "cause": "rcm"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("must not carry labels" in error for error in errors)
+
+
+def test_v2_validator_diagnosis_case_requires_labels(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["kind"] = "diagnosis"
+    bad["expected_pairs"] = []
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("must carry labels" in error for error in errors)
+
+
+def test_v2_validator_diagnosis_case_must_not_carry_pairs(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["kind"] = "diagnosis"
+    bad["labels"] = [{"line": "r1", "cause": "timing_not_filed"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("must not carry expected_pairs" in error for error in errors)
+
+
+def test_v2_validator_rejects_duplicate_case_name(tmp_path: Path) -> None:
+    first = dict(VALID_CASE_V2)
+    second = dict(VALID_CASE_V2)
+    second["name"] = first["name"] = "validator_duplicate_name"
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [first, second])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("duplicate name validator_duplicate_name" in error for error in errors)
+
+
+def test_v2_validator_rejects_malformed_json(tmp_path: Path) -> None:
+    gold = _write_jsonl(tmp_path / "gold.jsonl", ['{"name": "broken"'])
+    ok, errors = validate_v2(gold)
+    assert not ok
+    assert any("not valid JSON" in error for error in errors)
+
+
+def test_v2_validator_rejects_non_object_line(tmp_path: Path) -> None:
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [json.dumps([1, 2, 3])])
+    ok, errors = validate_v2(gold)
     assert not ok
     assert any("must be a JSON object" in error for error in errors)

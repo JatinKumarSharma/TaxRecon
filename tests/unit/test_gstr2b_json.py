@@ -117,7 +117,7 @@ def test_official_shape_fixture_line_counts_match() -> None:
     assert counts == {"invoice": 4, "credit_note": 2, "debit_note": 2, "amendment": 0}
 
 
-def test_amendment_rows_are_kept_but_never_pair_in_matching() -> None:
+def test_amendment_pairs_and_superseded_original_excluded() -> None:
     register_line = build_line(
         side="register",
         line_id="r0001",
@@ -128,26 +128,7 @@ def test_amendment_rows_are_kept_but_never_pair_in_matching() -> None:
         total_paise=118_000,
         igst_paise=18_000,
     )
-    amended = build_line(
-        side="gstr2b",
-        line_id="b0001",
-        gstin=A,
-        invoice_no="INV-AMD",
-        invoice_date="2026-10-05",
-        taxable_paise=100_000,
-        total_paise=118_000,
-        igst_paise=18_000,
-        amendment_of="INV-1",
-    )
-    result = match([register_line], [amended])
-    # Amendments pair separately (plan 05 §7.4, P3): the 2B amendment is unmatched
-    # evidence, the register line stays open.
-    assert result.outcomes["b0001"].bucket == "missing"
-    assert result.outcomes["b0001"].counterpart_line_id is None
-    assert result.outcomes["r0001"].bucket == "open"
-
-    # Control: the same 2B line without the amendment link is an exact T0 match.
-    plain = build_line(
+    original = build_line(
         side="gstr2b",
         line_id="b0001",
         gstin=A,
@@ -157,9 +138,73 @@ def test_amendment_rows_are_kept_but_never_pair_in_matching() -> None:
         total_paise=118_000,
         igst_paise=18_000,
     )
-    control = match([register_line], [plain])
-    assert control.outcomes["b0001"].bucket == "matched"
-    assert control.outcomes["b0001"].counterpart_line_id == "r0001"
+    amended = build_line(
+        side="gstr2b",
+        line_id="b0002",
+        gstin=A,
+        invoice_no="INV-1",  # amendments keep the original document number
+        invoice_date="2026-10-20",
+        taxable_paise=130_000,
+        total_paise=153_400,
+        igst_paise=23_400,
+        amendment_of="INV-1",
+    )
+    result = match([register_line], [original, amended])
+    # The original is superseded by the later amendment; the amended record
+    # pairs against the register line on its own number.
+    assert "b0001" not in result.outcomes
+    assert result.outcomes["b0002"].bucket == "missing"  # amount differs: not a match
+    assert result.outcomes["r0001"].bucket == "open"
+
+    # The amended record can carry the match when the amounts happen to align.
+    amended.total_paise = 118_000
+    amended.taxable_paise = 100_000
+    amended.igst_paise = 18_000
+    result = match([register_line], [original, amended])
+    assert "b0001" not in result.outcomes
+    assert result.outcomes["r0001"].bucket == "matched"
+    assert result.outcomes["b0002"].bucket == "matched"
+    assert result.outcomes["b0002"].counterpart_line_id == "r0001"
+
+
+def test_earlier_amendment_superseded_by_latest() -> None:
+    register_line = build_line(
+        side="register",
+        line_id="r0001",
+        gstin=A,
+        invoice_no="INV-1",
+        invoice_date="2026-10-05",
+        taxable_paise=100_000,
+        total_paise=118_000,
+        igst_paise=18_000,
+    )
+    first = build_line(
+        side="gstr2b",
+        line_id="b0001",
+        gstin=A,
+        invoice_no="INV-1",
+        invoice_date="2026-10-10",
+        taxable_paise=100_000,
+        total_paise=118_000,
+        igst_paise=18_000,
+        amendment_of="INV-1",
+    )
+    latest = build_line(
+        side="gstr2b",
+        line_id="b0002",
+        gstin=A,
+        invoice_no="INV-1",
+        invoice_date="2026-10-25",
+        taxable_paise=100_000,
+        total_paise=118_000,
+        igst_paise=18_000,
+        amendment_of="INV-1",
+    )
+    result = match([register_line], [first, latest])
+    # Only the latest amendment is effective; the earlier one is superseded too.
+    assert "b0001" not in result.outcomes
+    assert result.outcomes["b0002"].bucket == "matched"
+    assert result.outcomes["r0001"].counterpart_line_id == "b0002"
 
 
 def test_marker_a_with_oinum_becomes_amendment() -> None:

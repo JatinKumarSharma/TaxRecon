@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync
-      - run: uv run python evals/validate_gold_set.py
+      - run: uv run python evals/validate_gold.py
       - run: uv run python -m evals.run_engine_eval --gate
 
   frontend:

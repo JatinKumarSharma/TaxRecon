@@ -56,14 +56,28 @@ variable), so the demo exposes no database-backed routes.
 
 The landing page reads its numbers from `/api/v1/showcase/metrics`, which is generated from the
 committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.json) (measured
-2026-12-28). The engine is gated in CI on a larger gold set since 2026-12-31
+2026-12-28). The engine is gated in CI on a larger gold set since 2026-12-31, and on the
+re-labelled gold-v2 since 2027-01-01
 ([`evals/reports/latest.json`](evals/reports/latest.json), task P1-09):
 
-- **160** synthetic gold cases (50 inherited from gold-v0 + 110 new), **132** expected register ↔ GSTR-2B pairs
-- **132 / 132** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
-- Gate thresholds: precision ≥ 0.995, recall ≥ 0.97, false matches ≤ 0 — **PASS** (runs in CI on every push, `.github/workflows/ci.yml`)
+- **167** synthetic gold cases — **146 train + 21 frozen holdout** (`evals/gold_set/gold-v2.jsonl`,
+  deterministic, byte-stable, `evals/gold_set/make_gold_v2.py`); the gate evaluates the **train**
+  split only and the holdout is never used to tune the engine
+- The train split carries **115** expected register ↔ GSTR-2B pairs
+- **115 / 115** pairs matched, **auto-tier false matches 0** (T0/T1, hard bar), assisted-tier
+  (T2) precision **1.0**, overall recall **1.0**, every gated slice ≥ 0.80 (all at 1.0)
+- Gate thresholds: auto false matches = 0, assisted precision ≥ 0.995, recall ≥ 0.97,
+  per-slice recall floor 0.80 (slices with ≥ 3 expected pairs) — **PASS** (runs in CI on every push,
+  `.github/workflows/ci.yml`)
 - Comparison with the naive key-normalised Excel baseline
-  ([`evals/reports/baseline-comparison.json`](evals/reports/baseline-comparison.json)): baseline **103/132** pairs matched (recall 0.78), precision 0.90, **11 false matches** — the engine's T1/T2 machinery and doc-type separation are what Excel cannot do
+  ([`evals/reports/baseline-comparison.json`](evals/reports/baseline-comparison.json)): baseline **88/115**
+  pairs matched (recall 0.77), precision 0.86, **14 false matches** — the engine's T1/T2 machinery and
+  doc-type separation are what Excel cannot do
+
+The gold-v1 historical record (160 cases, 132/132 pairs, precision 1.0, recall 1.0, 0 false
+matches on 2026-12-31) is superseded by gold-v2, whose amendment-pairing semantics change what
+the correct answer is for amendment rows. The gold-v1 files (`gold-v1.jsonl`, `schema-v1.json`,
+`validate_gold_set.py`) remain for reference and are no longer gated in CI.
 
 The spike report remains as the historical record of the original 50-case set:
 
@@ -109,7 +123,7 @@ Checks (same commands CI runs in [`.github/workflows/ci.yml`](.github/workflows/
 python -m ruff check . && python -m ruff format --check .
 python -m mypy
 PYTHONPATH=src python -m pytest tests -q
-python evals/validate_gold_set.py
+python evals/validate_gold.py
 PYTHONPATH=src python -m evals.run_engine_eval --gate
 node scripts/check_docs.mjs
 
@@ -182,7 +196,7 @@ src/taxrecon/api/            FastAPI routers, error envelope, request IDs
 src/taxrecon/db/             SQLAlchemy models and SQLite/Postgres engine helpers
 migrations/                  Alembic environment and 0001_foundation migration
 frontend/src/                React SPA: landing, demo ledger, line detail, upload workspace
-evals/                       gold set v0, validator, eval runner and committed spike report
+evals/                       gold sets v0/v1 (historical) and v2 (gate), validators, eval runner, reports
 scripts/make_demo_data.py    deterministic synthetic fixture generator
 tests/unit/                  backend unit and API tests
 tests/test_architecture.py   org_id / tenant-index guards

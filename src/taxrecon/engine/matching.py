@@ -10,7 +10,12 @@ from pathlib import Path
 import yaml
 from rapidfuzz.fuzz import ratio as fuzz_ratio
 
-from taxrecon.engine.normalise import InvoiceLine, parse_date
+from taxrecon.engine.normalise import (
+    InvoiceLine,
+    invoice_key_from_norm,
+    normalise_invoice_no,
+    parse_date,
+)
 
 RULES_DIR = Path(__file__).resolve().parent.parent / "rules"
 
@@ -147,6 +152,37 @@ def _t2_score(a: InvoiceLine, b: InvoiceLine, t: MatchThresholds) -> tuple[float
     return score, ("pan_penalty" if same_pan else "t2_fuzzy")
 
 
+def _superseded_2b_ids(gstr2b: list[InvoiceLine]) -> set[str]:
+    """Ids of 2B lines superseded by a later amendment of the same document.
+
+    An amended record carries ``amendment_of`` (the original document number,
+    plan 05 §7.3). Per the gold-set rules an original record amended anywhere
+    in the file is superseded — it is neither a pair candidate nor a `missing`
+    line — and only the latest amendment of a document is effective. Earlier
+    amendments of the same document are superseded in turn.
+    """
+
+    def key_of(no_raw: str) -> str:
+        return invoice_key_from_norm(normalise_invoice_no(no_raw))
+
+    by_amendment: dict[str, list[InvoiceLine]] = {}
+    for line in gstr2b:
+        if line.amendment_of:
+            by_amendment.setdefault(key_of(line.amendment_of), []).append(line)
+
+    superseded: set[str] = set()
+    for original_key, amendments in by_amendment.items():
+        amendments.sort(key=lambda ln: (ln.invoice_date, ln.source_row or 0, ln.line_id))
+        for line in amendments[:-1]:
+            superseded.add(line.line_id)
+        for line in gstr2b:
+            if line.amendment_of:
+                continue
+            if invoice_key_from_norm(line.invoice_no_norm) == original_key:
+                superseded.add(line.line_id)
+    return superseded
+
+
 def match(
     register: list[InvoiceLine],
     gstr2b: list[InvoiceLine],
@@ -164,14 +200,20 @@ def match(
     outcomes: dict[str, MatchOutcome] = {}
     rejected_register = [ln for ln in register if ln.is_rcm]
     active_register = [ln for ln in register if not ln.is_rcm]
+    superseded = _superseded_2b_ids(gstr2b)
+    active_2b = [ln for ln in gstr2b if ln.line_id not in superseded]
 
     candidates: list[tuple[str, str, int, float, str]] = []  # (reg_id, 2b_id, tier, score, method)
     for a in active_register:
-        for b in gstr2b:
+        for b in active_2b:
             if a.doc_type != b.doc_type:
                 continue  # credit notes match only credit notes; invoices not notes
-            if a.amendment_of or b.amendment_of:
-                continue  # amendments pair separately (P3)
+            # Amendment records pair only on exact own-key equality. An amendment
+            # never bridges to another record via T1 number-variants or T2 fuzzy:
+            # pairing an amendment line with a divergent key is a false match.
+            amendment_involved = bool(a.amendment_of or b.amendment_of)
+            if amendment_involved and a.invoice_key != b.invoice_key:
+                continue
             if _t0(a, b):
                 candidates.append((a.line_id, b.line_id, 0, 100.0, "t0_exact"))
                 continue
@@ -183,7 +225,7 @@ def match(
                 candidates.append((a.line_id, b.line_id, 2, round(t2[0], 4), t2[1]))
 
     reg_by_id = {ln.line_id: ln for ln in active_register}
-    two_by_id = {ln.line_id: ln for ln in gstr2b}
+    two_by_id = {ln.line_id: ln for ln in active_2b}
     free_reg = set(reg_by_id)
     free_2b = set(two_by_id)
     ambiguous: set[str] = set()
@@ -285,7 +327,7 @@ def match(
 
         for open_lines, other_side in (
             ([ln for ln in active_register if ln.line_id not in outcomes], "gstr2b"),
-            ([ln for ln in gstr2b if ln.line_id not in outcomes], "register"),
+            ([ln for ln in active_2b if ln.line_id not in outcomes], "register"),
         ):
             if not open_lines:
                 continue
@@ -316,10 +358,15 @@ def match(
     for ln in rejected_register:
         outcomes[ln.line_id] = MatchOutcome(bucket="rcm", method="rcm_excluded")
     for ln in gstr2b:
+        if ln.line_id in superseded:
+            # Amended by a later 2B record of the same document: superseded, not missing.
+            outcomes.pop(ln.line_id, None)
+            continue
         if ln.line_id not in outcomes:
             outcomes[ln.line_id] = MatchOutcome(bucket="missing", method="no_register_line")
 
     summary: dict[str, int] = {}
     for o in outcomes.values():
         summary[o.bucket] = summary.get(o.bucket, 0) + 1
+    summary["superseded_2b"] = len(superseded)
     return MatchResult(outcomes=outcomes, summary=summary)

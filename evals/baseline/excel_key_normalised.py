@@ -12,6 +12,10 @@ ambiguity handling. The point of the comparison is what Excel cannot do:
 
 Run:  python -m evals.baseline.excel_key_normalised [--gold PATH]
 Writes evals/reports/baseline-comparison.json (committed).
+
+Runs on the gold-v2 train split (146 cases), the same scope the engine
+gate uses; the frozen holdout is never touched. gold-v1 remains available
+via --gold for historical reference.
 """
 
 from __future__ import annotations
@@ -28,15 +32,18 @@ from taxrecon.engine import matching  # noqa: E402
 from taxrecon.engine.normalise import InvoiceLine, build_line  # noqa: E402
 
 EVALS_DIR = Path(__file__).resolve().parent.parent
-GOLD = EVALS_DIR / "gold_set" / "gold-v1.jsonl"
+GOLD = EVALS_DIR / "gold_set" / "gold-v2.jsonl"
 REPORT = EVALS_DIR / "reports" / "baseline-comparison.json"
 
 AMOUNT_TOLERANCE_PAISE = 100
 
 
 def load_gold(path: Path) -> list[dict]:
-    return [
+    cases = [
         json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    return [
+        c for c in cases if c.get("split", "train") == "train" and c.get("kind", "match") == "match"
     ]
 
 
@@ -55,6 +62,7 @@ def build_lines(rows: list[dict], side: str) -> list[InvoiceLine]:
             sgst_paise=row.get("sgst_paise", 0),
             cess_paise=row.get("cess_paise", 0),
             doc_type=row.get("doc_type", "invoice"),
+            is_rcm=bool(row.get("is_rcm", False)),
             amendment_of=row.get("amendment_of"),
         )
         for row in rows

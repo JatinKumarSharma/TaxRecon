@@ -1,22 +1,22 @@
 {
-  "gold": "gold-v1.jsonl",
-  "cases": 160,
+  "gold": "gold-v2.jsonl",
+  "cases": 146,
   "baseline": {
-    "matched": 103,
-    "pairs": 114,
-    "wrong_pair": 11,
-    "precision": 0.9035,
-    "recall": 0.7803,
-    "false_match": 11,
-    "expected_pairs": 132
+    "matched": 88,
+    "pairs": 102,
+    "wrong_pair": 14,
+    "precision": 0.8627,
+    "recall": 0.7652,
+    "false_match": 14,
+    "expected_pairs": 115
   },
   "engine": {
-    "matched": 132,
+    "matched": 115,
     "wrong_pair": 0,
     "precision": 1.0,
     "recall": 1.0,
     "false_match": 0,
-    "expected_pairs": 132
+    "expected_pairs": 115
   },
   "per_case": [
     {
@@ -33,18 +33,6 @@
     },
     {
       "case": "t0_exact_2",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
-      "case": "t0_exact_3",
       "baseline_pairs": [
         [
           "r1",
@@ -81,18 +69,6 @@
     },
     {
       "case": "t0_exact_6",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
-      "case": "t0_exact_7",
       "baseline_pairs": [
         [
           "r1",
@@ -147,13 +123,6 @@
       "engine_matched": 1
     },
     {
-      "case": "t1_variant_2",
-      "baseline_pairs": [],
-      "expected_pairs": 1,
-      "baseline_matched": 0,
-      "engine_matched": 1
-    },
-    {
       "case": "t1_variant_3",
       "baseline_pairs": [
         [
@@ -167,13 +136,6 @@
     },
     {
       "case": "t1_variant_4",
-      "baseline_pairs": [],
-      "expected_pairs": 1,
-      "baseline_matched": 0,
-      "engine_matched": 1
-    },
-    {
-      "case": "t1_variant_5",
       "baseline_pairs": [],
       "expected_pairs": 1,
       "baseline_matched": 0,
@@ -202,18 +164,6 @@
     },
     {
       "case": "rounding_1",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
-      "case": "rounding_2",
       "baseline_pairs": [
         [
           "r1",
@@ -273,18 +223,6 @@
       "engine_matched": 1
     },
     {
-      "case": "tax_head_diff_1",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
       "case": "tax_head_diff_2",
       "baseline_pairs": [
         [
@@ -297,13 +235,6 @@
       "engine_matched": 1
     },
     {
-      "case": "open_register_only_1",
-      "baseline_pairs": [],
-      "expected_pairs": 0,
-      "baseline_matched": 0,
-      "engine_matched": 0
-    },
-    {
       "case": "open_register_only_2",
       "baseline_pairs": [],
       "expected_pairs": 0,
@@ -312,13 +243,6 @@
     },
     {
       "case": "open_register_only_3",
-      "baseline_pairs": [],
-      "expected_pairs": 0,
-      "baseline_matched": 0,
-      "engine_matched": 0
-    },
-    {
-      "case": "missing_2b_only_1",
       "baseline_pairs": [],
       "expected_pairs": 0,
       "baseline_matched": 0,
@@ -337,18 +261,6 @@
       "expected_pairs": 0,
       "baseline_matched": 0,
       "engine_matched": 0
-    },
-    {
-      "case": "credit_note_exact",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
     },
     {
       "case": "credit_note_vs_invoice_no_match",
@@ -399,18 +311,6 @@
       "engine_matched": 1
     },
     {
-      "case": "duplicate_register_2",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
       "case": "duplicate_2b_ambiguous_1",
       "baseline_pairs": [
         [
@@ -435,18 +335,6 @@
       "engine_matched": 0
     },
     {
-      "case": "ambiguous_pair_1",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
       "case": "ambiguous_pair_2",
       "baseline_pairs": [
         [
@@ -459,13 +347,6 @@
       "engine_matched": 1
     },
     {
-      "case": "gstin_typo_same_pan_never_auto_accepted",
-      "baseline_pairs": [],
-      "expected_pairs": 0,
-      "baseline_matched": 0,
-      "engine_matched": 0
-    },
-    {
       "case": "same_invoice_two_suppliers_no_match",
       "baseline_pairs": [],
       "expected_pairs": 0,
@@ -473,43 +354,11 @@
       "engine_matched": 0
     },
     {
-      "case": "same_invoice_no_different_suppliers",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ],
-        [
-          "r2",
-          "b2"
-        ]
-      ],
-      "expected_pairs": 2,
-      "baseline_matched": 2,
-      "engine_matched": 2
-    },
-    {
       "case": "date_window_exceeded_no_match",
       "baseline_pairs": [],
       "expected_pairs": 0,
       "baseline_matched": 0,
       "engine_matched": 0
-    },
-    {
-      "case": "mixed_three_register_two_2b",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ],
-        [
-          "r2",
-          "b2"
-        ]
-      ],
-      "expected_pairs": 2,
-      "baseline_matched": 2,
-      "engine_matched": 2
     },
     {
       "case": "mixed_variant_plus_distractor",
@@ -772,18 +621,6 @@
     },
     {
       "case": "t0_intra_state_2",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 1,
-      "baseline_matched": 1,
-      "engine_matched": 1
-    },
-    {
-      "case": "t0_intra_state_3",
       "baseline_pairs": [
         [
           "r1",
@@ -1148,13 +985,6 @@
       "engine_matched": 1
     },
     {
-      "case": "t2_fuzzy_accept_2",
-      "baseline_pairs": [],
-      "expected_pairs": 1,
-      "baseline_matched": 0,
-      "engine_matched": 1
-    },
-    {
       "case": "t2_fuzzy_accept_3",
       "baseline_pairs": [],
       "expected_pairs": 1,
@@ -1197,13 +1027,6 @@
       "engine_matched": 1
     },
     {
-      "case": "t2_distractor_3",
-      "baseline_pairs": [],
-      "expected_pairs": 1,
-      "baseline_matched": 0,
-      "engine_matched": 1
-    },
-    {
       "case": "t2_distractor_4",
       "baseline_pairs": [],
       "expected_pairs": 1,
@@ -1212,13 +1035,6 @@
     },
     {
       "case": "t2_margin_ambiguous_1",
-      "baseline_pairs": [],
-      "expected_pairs": 0,
-      "baseline_matched": 0,
-      "engine_matched": 0
-    },
-    {
-      "case": "t2_margin_ambiguous_2",
       "baseline_pairs": [],
       "expected_pairs": 0,
       "baseline_matched": 0,
@@ -1658,30 +1474,6 @@
       "engine_matched": 1
     },
     {
-      "case": "mixed_v8_supplier_chain_pairing",
-      "baseline_pairs": [
-        [
-          "r1",
-          "b4"
-        ],
-        [
-          "r2",
-          "b3"
-        ],
-        [
-          "r3",
-          "b2"
-        ],
-        [
-          "r4",
-          "b1"
-        ]
-      ],
-      "expected_pairs": 4,
-      "baseline_matched": 4,
-      "engine_matched": 4
-    },
-    {
       "case": "day_30_no_match",
       "baseline_pairs": [],
       "expected_pairs": 0,
@@ -1694,6 +1486,61 @@
       "expected_pairs": 0,
       "baseline_matched": 0,
       "engine_matched": 0
+    },
+    {
+      "case": "amendment_supersedes_original_head_split",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "amendment_latest_of_two_supersedes_first",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "same_pan_different_state_no_match",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "rcm_excluded_no_pair",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "blocked_credit_matches_with_label",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
     }
   ]
 }

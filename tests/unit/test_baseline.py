@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE_SCRIPT = ROOT / "evals" / "baseline" / "excel_key_normalised.py"
 REPORT = ROOT / "evals" / "reports" / "baseline-comparison.json"
-GOLD_V1 = ROOT / "evals" / "gold_set" / "gold-v1.jsonl"
+GOLD_V2 = ROOT / "evals" / "gold_set" / "gold-v2.jsonl"
 
 _SPEC = importlib.util.spec_from_file_location("excel_key_normalised", BASELINE_SCRIPT)
 _MODULE = importlib.util.module_from_spec(_SPEC)  # type: ignore[arg-type]
@@ -22,19 +22,20 @@ run = _MODULE.run
 
 def test_committed_report_is_current() -> None:
     committed = json.loads(REPORT.read_text(encoding="utf-8"))
-    fresh = run(GOLD_V1)
+    fresh = run(GOLD_V2)
     assert committed == fresh
 
 
 def test_comparison_pins_current_engine_vs_baseline() -> None:
-    # As of 2026-12-31 on gold-v1: the naive key-normalised baseline matches
-    # only 103/132 expected pairs (recall 0.78) and makes 11 false matches;
-    # the engine matches all 132 with precision 1.0, recall 1.0, 0 false matches.
-    report = run(GOLD_V1)
-    assert report["cases"] == 160
+    # As of 2027-01-01 on the gold-v2 train split: the naive key-normalised
+    # baseline matches only 88/115 expected pairs (recall 0.77) and makes 14
+    # false matches; the engine matches all 115 with precision 1.0, recall
+    # 1.0, 0 false matches.
+    report = run(GOLD_V2)
+    assert report["cases"] == 146
     baseline = report["baseline"]
     engine = report["engine"]
-    assert engine["expected_pairs"] == 132
+    assert engine["expected_pairs"] == 115
     assert baseline["recall"] < 0.9
     assert baseline["false_match"] > 0
     assert engine["recall"] == 1.0
