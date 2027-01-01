@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from taxrecon.api.errors import TaxReconError
+from taxrecon.config import Settings
 from taxrecon.main import app, create_app
 from taxrecon.obs.logging import JsonFormatter, redact
 
@@ -21,6 +23,30 @@ def test_health() -> None:
         assert body["status"] == "ok"
         assert body["version"]
         assert body["edition"] in {"self_host", "hosted"}
+
+
+def test_ready_503_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "taxrecon.api.routers.health.get_settings",
+        lambda: Settings(database_url=None),
+    )
+    with TestClient(app) as client:
+        r = client.get("/api/v1/ready")
+        assert r.status_code == 503
+        assert r.json() == {"status": "not_ready", "db": "not_configured"}
+
+
+def test_ready_200_when_database_reachable(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    db_path = tmp_path / "ready.db"
+    url = f"sqlite+pysqlite:///{db_path.as_posix()}"
+    monkeypatch.setattr(
+        "taxrecon.api.routers.health.get_settings",
+        lambda: Settings(database_url=url),
+    )
+    with TestClient(app) as client:
+        r = client.get("/api/v1/ready")
+        assert r.status_code == 200
+        assert r.json() == {"status": "ok", "db": "ok"}
 
 
 def test_request_id_echoed_and_generated() -> None:
