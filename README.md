@@ -186,7 +186,12 @@ npx --yes vercel@latest deploy --prod --yes
 
 This Vercel deployment intentionally does not implement the Render/Neon/GHCR architecture in
 `docs/02-architecture.md` and `docs/04-deployment-and-editions.md`; see the delivery note in
-[`docs/05-implementation-plan.md`](docs/05-implementation-plan.md).
+[`docs/05-implementation-plan.md`](docs/05-implementation-plan.md). The free-tier hosting
+assumptions (Render free image-backed service, deploy by GHCR digest through the deploy hook,
+wake after idle, Neon Postgres readiness, `pg_dump` + private HF dataset upload, included
+bandwidth) were measured in P0-09 and recorded in
+[`evals/reports/hosting-spike.md`](evals/reports/hosting-spike.md); that spike used throwaway
+resources and does not change the live Vercel demo.
 
 ## Repository map
 
