@@ -60,9 +60,9 @@ committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.
 re-labelled gold-v2 since 2027-01-01
 ([`evals/reports/latest.json`](evals/reports/latest.json), task P1-09):
 
-- **167** synthetic gold cases — **146 train + 21 frozen holdout** (`evals/gold_set/gold-v2.jsonl`,
-  deterministic, byte-stable, `evals/gold_set/make_gold_v2.py`); the gate evaluates the **train**
-  split only and the holdout is never used to tune the engine
+- **257** synthetic gold cases — **236 train (146 match + 90 diagnosis) + 21 frozen holdout**
+  (`evals/gold_set/gold-v2.jsonl`, deterministic, byte-stable, `evals/gold_set/make_gold_v2.py`); the gate
+  evaluates the **train** split's match cases only and the holdout is never used to tune the engine
 - The train split carries **115** expected register ↔ GSTR-2B pairs
 - **115 / 115** pairs matched, **auto-tier false matches 0** (T0/T1, hard bar), assisted-tier
   (T2) precision **1.0**, overall recall **1.0**, every gated slice ≥ 0.80 (all at 1.0)
@@ -85,8 +85,12 @@ The spike report remains as the historical record of the original 50-case set:
 - **39 / 39** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
 
 This is an execution-contract check on synthetic gold sets for the T0–T3 matcher. It does
-not measure tax correctness, real-client accuracy, question quality, or production latency. The
-gold sets currently have no diagnosis entries because the diagnosis layer is not built.
+not measure tax correctness, real-client accuracy, question quality, or production latency.
+The gold set includes **90 diagnosis cases** (8 per cause across the ten causes + 10
+`insufficient_evidence`, labelled per the evidence rules in
+[`evals/gold_set/LABELLING.md`](evals/gold_set/LABELLING.md)) added with P0-06 Slice B.
+They carry labels only — the diagnosis layer is not built, so nothing is evaluated against
+them yet.
 
 ### Synthetic demo ledger
 

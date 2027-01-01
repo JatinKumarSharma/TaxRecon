@@ -71,10 +71,10 @@ are made against them.
 
 ## gold-v2 (2027-01-01, task P1-09 follow-up / P0-06 Slice A)
 
-`gold-v2.jsonl` is the unified gold set: **167 synthetic cases — 146 train,
-21 holdout**. One JSON object per line; `kind` distinguishes
-`match` from `diagnosis` cases (only `match` exists so far; `diagnosis`
-arrives with P0-06 Slice B). `split` is `train` (what the gate evaluates)
+`gold-v2.jsonl` is the unified gold set: **257 synthetic cases — 236 train
+(146 match + 90 diagnosis), 21 holdout**. One JSON object per line; `kind` distinguishes
+`match` from `diagnosis` cases (`diagnosis` added with P0-06 Slice B, see the
+gold-v2 diagnosis section below). `split` is `train` (what the gate evaluates)
 or `holdout` (frozen; see the holdout policy below). `slices` tags every
 case with the rule families it exercises; per-slice metrics are reported on
 every eval run.
@@ -90,7 +90,8 @@ Match-kind cases carry `expected_pairs` with explicit tier and diagnosis:
 }
 ```
 
-Diagnosis-kind cases (Slice B) carry per-line `labels` instead:
+Diagnosis-kind cases (Slice B, now populated — see the gold-v2 diagnosis
+section below) carry per-line `labels` instead:
 
 ```jsonc
 "labels": [ { "line": "r1", "cause": "tax_head_mismatch" } ]
@@ -156,8 +157,8 @@ Labelling rules (v2, in addition to the v0 rules above):
     `evals/gold_set/make_gold_v2.py`). The CI gate and `run_engine_eval.py`
     evaluate the train split only; the holdout is never read by the gate,
     never used to tune the engine or the thresholds, and is not re-labelled
-    without an owner decision. The train split is 146 cases with 115
-    expected pairs.
+    without an owner decision. The train split is 146 match cases with 115
+    expected pairs, plus 90 diagnosis cases added with Slice B.
 14. **Per-slice metrics on every label change.** `run_engine_eval.py`
     reports per-slice recall (and wrong-pair counts) alongside the headline
     numbers in `evals/reports/latest.json` on every run. Any change to
@@ -179,3 +180,83 @@ pairs matched, auto false-match 0, assisted precision 1.0, recall 1.0, all
 gated slices at 1.0**, and the frozen holdout passes identically when
 spot-checked (never used for tuning). Generation is deterministic and
 byte-stable via `evals/gold_set/make_gold_v2.py`.
+
+## gold-v2 diagnosis cases (P0-06 Slice B, 2027-01-01)
+
+`gold-v2.jsonl` now also carries **90 diagnosis-kind cases**: **8 per cause
+across the ten causes + 10 `insufficient_evidence`**. 257 synthetic cases in
+total (167 match + 90 diagnosis). All diagnosis cases are
+`split: "train"` — the frozen 21-case holdout stays match-only (rule 13);
+whether a diagnosis holdout is carved out later is an owner decision. Each
+diagnosis case is tagged `slices: ["diagnosis", "<cause>"]`, carries
+`expected_pairs: []` and per-line `labels`, and is ignored by the match eval
+and the CI gate. The diagnosis layer is not built; these cases carry labels
+only until P4-03 defines the diagnosis eval (train-split, same discipline as
+the match gate).
+
+Two optional evidence fields (schema-permitted; ignored elsewhere):
+
+- **`item_description`** (line): the invoice description text. The only
+  accepted evidence for `sec_17_5_blocked` — a blocked category is never
+  inferred from amounts. Keyword-matched against the blocked list
+  (motor vehicles, food & beverages, club memberships, goods
+  lost/stolen/free samples, personal consumption, works-contract for
+  immovable property); the P4 eligibility layer shows the citation and a CA
+  can override with a note. A line without a description is never
+  `sec_17_5_blocked`.
+- **`as_of_date`** (case, ISO date): the date the reconciliation or claim is
+  made. `sec_16_4_expired` is established only when `as_of_date` is **after**
+  30 November of the year following the FY end of `invoice_date` (plan 05
+  §8.1; the parameter itself is pending P4-05 verification). Exactly at the
+  cutoff is not expired. The label is visible from the case evidence; no
+  wall-clock lookup ever happens inside the rule.
+
+Per-cause evidence rules (the label is the root cause visible from the
+fixture evidence itself; anything else is `insufficient_evidence`):
+
+15. `duplicate` — all-but-first of same (side, GSTIN, `invoice_key`, total
+    ± ₹1 **inclusive**); the engine's `mark_duplicates` flags exactly the
+    labelled lines. Precedence rule 1.
+16. `invalid_gstin` — the check digit fails on the labelled line (rows are
+    kept and flagged, never dropped). Precedence rule 2.
+17. `rcm` — register line with `is_rcm=true`; wins over `timing_not_filed`
+    (precedence rule 3 > 10).
+18. `sec_17_5_blocked` — `item_description` matches the blocked list
+    (motor vehicles incl. renting, food & beverages, club membership,
+    works-contract for immovable property, free samples, goods
+    lost/stolen, personal consumption). Precedence rule 4.
+19. `sec_16_4_expired` — the case `as_of_date` is after the 16(4) cutoff for
+    `invoice_date`. Wins over `tax_head_mismatch` when both are visible
+    (precedence rule 5).
+20. `pos_or_branch_mismatch` — same PAN, different state GSTIN, and a
+    tax-head swap (IGST ↔ CGST+SGST/UTGST) consistent with the
+    place-of-supply change, same total. Without the head swap, same-PAN
+    different-state GSTINs are `insufficient_evidence`, not this cause.
+    Precedence rule 6.
+21. `tax_head_mismatch` — same key + same GSTIN + same total, heads differ
+    (IGST vs CGST+SGST/UTGST, splits off by more than ₹1, or IGST vs CESS
+    for the same total). Precedence rule 7.
+22. `value_or_rate_variance` — same key + same GSTIN, totals differ by more
+    than ₹1 (the ₹1 match tolerance does not apply); taxable-value changes,
+    rate changes and missing CESS all land here. Precedence rule 8.
+23. `credit_note_unpaired` — a credit/debit note on one side with no
+    credit/debit note counterpart on the other side; the orphan CN/DN line
+    is labelled, never the original invoice. Beats `timing_not_filed`
+    (precedence rule 9).
+24. `timing_not_filed` — register-only invoice and the supplier (GSTIN) is
+    wholly absent from this period's 2B. A single missing invoice of a
+    supplier that filed other invoices this period is
+    `insufficient_evidence`, not timing. Precedence rule 10.
+
+Label convention: labels mark the line(s) the exception applies to —
+normally the register line (the buyer's claim), except duplicates (the
+flagged later lines), `invalid_gstin` (the bad line), `credit_note_unpaired`
+(the orphan CN/DN line) and 2B-side orphans (the 2B line). Multi-line
+fixtures label every affected line (e.g. both duplicate lines of a triplet,
+both lines of a two-invoice absent supplier).
+
+Deliberately accepted judgement calls (for owner review): `sec_17_5_blocked`
+and `sec_16_4_expired` required the new `item_description` / `as_of_date`
+evidence fields; amendment-divergence in a diagnosis case has no v2 cause and
+is labelled `insufficient_evidence`; `pos_or_branch_mismatch` requires the
+head swap as positive evidence.

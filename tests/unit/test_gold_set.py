@@ -192,6 +192,60 @@ def test_v2_validator_rejects_pair_missing_tier_and_diagnosis(tmp_path: Path) ->
     assert not ok
 
 
+def test_v2_validator_accepts_as_of_date_and_item_description(tmp_path: Path) -> None:
+    case = json.loads(json.dumps(VALID_CASE_V2))
+    case["kind"] = "diagnosis"
+    case["expected_pairs"] = []
+    case["as_of_date"] = "2026-06-30"
+    case["register"][0]["item_description"] = "works contract - immovable property renovation"
+    case["labels"] = [{"line": "r1", "cause": "sec_17_5_blocked"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [case])
+    ok, errors = validate_v2(gold)
+    assert ok
+    assert errors == []
+
+
+def test_v2_validator_rejects_bad_as_of_date(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["kind"] = "diagnosis"
+    bad["expected_pairs"] = []
+    bad["as_of_date"] = "30-06-2026"
+    bad["labels"] = [{"line": "r1", "cause": "sec_16_4_expired"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, _ = validate_v2(gold)
+    assert not ok
+
+
+def test_v2_validator_rejects_unknown_cause(tmp_path: Path) -> None:
+    bad = json.loads(json.dumps(VALID_CASE_V2))
+    bad["kind"] = "diagnosis"
+    bad["expected_pairs"] = []
+    bad["labels"] = [{"line": "r1", "cause": "bogus_cause"}]
+    gold = _write_jsonl(tmp_path / "gold.jsonl", [bad])
+    ok, _ = validate_v2(gold)
+    assert not ok
+
+
+def test_committed_gold_v2_has_90_diagnosis_cases() -> None:
+    cases = [
+        json.loads(line)
+        for line in GOLD_V2.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    diag = [c for c in cases if c.get("kind") == "diagnosis"]
+    assert len(diag) == 90
+    assert (
+        sum(
+            1
+            for c in diag
+            if {label["cause"] for label in c["labels"]} == {"insufficient_evidence"}
+        )
+        == 10
+    )
+    assert all(c["split"] == "train" for c in diag)
+    assert all(c["expected_pairs"] == [] for c in diag)
+
+
 def test_v2_validator_rejects_unknown_label_line(tmp_path: Path) -> None:
     bad = json.loads(json.dumps(VALID_CASE_V2))
     bad["kind"] = "diagnosis"
