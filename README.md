@@ -62,6 +62,8 @@ committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.
 - **160** synthetic gold cases (50 inherited from gold-v0 + 110 new), **132** expected register ↔ GSTR-2B pairs
 - **132 / 132** pairs matched, precision **1.0**, recall **1.0**, **0** false matches
 - Gate thresholds: precision ≥ 0.995, recall ≥ 0.97, false matches ≤ 0 — **PASS** (runs in CI on every push, `.github/workflows/ci.yml`)
+- Comparison with the naive key-normalised Excel baseline
+  ([`evals/reports/baseline-comparison.json`](evals/reports/baseline-comparison.json)): baseline **103/132** pairs matched (recall 0.78), precision 0.90, **11 false matches** — the engine's T1/T2 machinery and doc-type separation are what Excel cannot do
 
 The spike report remains as the historical record of the original 50-case set:
 

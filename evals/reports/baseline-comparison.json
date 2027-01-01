@@ -1,0 +1,1699 @@
+{
+  "gold": "gold-v1.jsonl",
+  "cases": 160,
+  "baseline": {
+    "matched": 103,
+    "pairs": 114,
+    "wrong_pair": 11,
+    "precision": 0.9035,
+    "recall": 0.7803,
+    "false_match": 11,
+    "expected_pairs": 132
+  },
+  "engine": {
+    "matched": 132,
+    "wrong_pair": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_match": 0,
+    "expected_pairs": 132
+  },
+  "per_case": [
+    {
+      "case": "t0_exact_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_5",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_7",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_8",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_9",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_10",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_1",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_2",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_4",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_5",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_6",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_7",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_8",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_5",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "open_register_only_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "open_register_only_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "open_register_only_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "credit_note_exact",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "credit_note_vs_invoice_no_match",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "debit_note_vs_invoice_no_match",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "debit_note_exact",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_register_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_register_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_2b_ambiguous_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "duplicate_2b_ambiguous_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "ambiguous_pair_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "ambiguous_pair_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "gstin_typo_same_pan_never_auto_accepted",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "same_invoice_two_suppliers_no_match",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "same_invoice_no_different_suppliers",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 2,
+      "baseline_matched": 2,
+      "engine_matched": 2
+    },
+    {
+      "case": "date_window_exceeded_no_match",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "mixed_three_register_two_2b",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 2,
+      "baseline_matched": 2,
+      "engine_matched": 2
+    },
+    {
+      "case": "mixed_variant_plus_distractor",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "mixed_invoice_and_credit_note_same_no",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "mixed_same_key_two_register_lines",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_5",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_7",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_8",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_9",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_10",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_11",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_12",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_13",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_14",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_15",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_16",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_17",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_exact_variant_18",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_5",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_7",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_8",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_9",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_10",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_11",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t0_intra_state_12",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_1",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_2",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_3",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_4",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_5",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_7",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_8",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_9",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_10",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_11",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t1_variant_more_12",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_5",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_6",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_7",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "tax_head_diff_more_8",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_more_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_more_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "rounding_more_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_1",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_2",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_3",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_4",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_5",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_fuzzy_accept_6",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_distractor_1",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_distractor_2",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_distractor_3",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_distractor_4",
+      "baseline_pairs": [],
+      "expected_pairs": 1,
+      "baseline_matched": 0,
+      "engine_matched": 1
+    },
+    {
+      "case": "t2_margin_ambiguous_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "t2_margin_ambiguous_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "t2_margin_ambiguous_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "t2_margin_ambiguous_4",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "ambiguous_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "ambiguous_more_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "ambiguous_more_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "ambiguous_more_4",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "duplicate_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_more_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_more_3",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "duplicate_more_4",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "open_register_only_more_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "open_register_only_more_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "open_register_only_more_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "open_register_only_more_4",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_more_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_more_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_more_3",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "missing_2b_only_more_4",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "credit_note_exact_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "credit_note_exact_more_2",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "debit_note_exact_more_1",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "note_vs_note_type_mismatch",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "credit_note_vs_invoice_more",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "debit_note_vs_invoice_more",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "credit_note_intra_exact",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "debit_note_intra_exact",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "amendment_register_never_pairs",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "amendment_2b_never_pairs",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "amendment_both_sides_never_pair",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "amendment_different_originals",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "gstin_typo_more_1",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "gstin_typo_more_2",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "same_invoice_different_suppliers_more",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "same_invoice_two_suppliers_match",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 2,
+      "baseline_matched": 2,
+      "engine_matched": 2
+    },
+    {
+      "case": "mixed_v1_two_pairs_one_open_one_missing",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ],
+        [
+          "r3",
+          "b3"
+        ]
+      ],
+      "expected_pairs": 3,
+      "baseline_matched": 3,
+      "engine_matched": 3
+    },
+    {
+      "case": "mixed_v2_all_three_match",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b2"
+        ],
+        [
+          "r2",
+          "b3"
+        ],
+        [
+          "r3",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 3,
+      "baseline_matched": 3,
+      "engine_matched": 3
+    },
+    {
+      "case": "mixed_v3_one_pair_plus_distractors",
+      "baseline_pairs": [
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "mixed_v4_credit_note_and_invoice_pairs",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 2,
+      "baseline_matched": 2,
+      "engine_matched": 2
+    },
+    {
+      "case": "mixed_v5_amendment_excluded_from_pairs",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "mixed_v6_all_intra_state",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b1"
+        ],
+        [
+          "r2",
+          "b2"
+        ],
+        [
+          "r3",
+          "b3"
+        ]
+      ],
+      "expected_pairs": 3,
+      "baseline_matched": 3,
+      "engine_matched": 3
+    },
+    {
+      "case": "mixed_v7_two_open_one_match",
+      "baseline_pairs": [
+        [
+          "r2",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 1,
+      "baseline_matched": 1,
+      "engine_matched": 1
+    },
+    {
+      "case": "mixed_v8_supplier_chain_pairing",
+      "baseline_pairs": [
+        [
+          "r1",
+          "b4"
+        ],
+        [
+          "r2",
+          "b3"
+        ],
+        [
+          "r3",
+          "b2"
+        ],
+        [
+          "r4",
+          "b1"
+        ]
+      ],
+      "expected_pairs": 4,
+      "baseline_matched": 4,
+      "engine_matched": 4
+    },
+    {
+      "case": "day_30_no_match",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    },
+    {
+      "case": "day_46_no_match",
+      "baseline_pairs": [],
+      "expected_pairs": 0,
+      "baseline_matched": 0,
+      "engine_matched": 0
+    }
+  ]
+}
