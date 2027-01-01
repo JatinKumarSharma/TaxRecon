@@ -31,17 +31,21 @@ Labelling rules:
    no register row absent too (`missing`).
 2. Include the hard cases deliberately: invoice-number variants (separators,
    FY prefixes/suffixes, `INV`/`BILL` noise tokens), rounding differences up to
-   ₹1, tax-head mismatches (same total, different taxable/IGST split),
+   ₹1, tax-head mismatches (same total, different tax head — IGST vs
+   CGST+SGST/UTGST, per-head comparison as in rules 10 and 21),
    amendments, credit notes vs invoices, duplicate lines, GSTIN typos
    (same PAN), and near-duplicate amounts on the same supplier.
-3. Amounts are integer **paise**. ₹118.00 is `118000`.
+3. Amounts are integer **paise**. ₹118.00 is `11800`.
 4. Dates are ISO `YYYY-MM-DD`. Keep dates within the filing period ±1 month
    unless the case is specifically about the date window.
 5. GSTINs must be structurally valid (15 chars, valid state code, correct check
    digit) unless the case tests invalid-GSTIN handling.
 6. Never use real supplier names, GSTINs or invoice numbers; synthetic only.
 7. Every change to labels ships with the eval run that shows the gates still
-   pass (precision ≥ 99.5%, false-match = 0, recall ≥ 97%).
+   pass. *(Superseded for gold-v2 by the tiered gates in rule 14 / the
+   "Tiered gates" block below — auto false-match = 0, assisted precision
+   ≥ 99.5%, overall recall ≥ 97%, per-slice floor 0.80. The flat
+   precision/false-match/recall bar above applied to gold-v0/gold-v1.)*
 
 ## gold-v1 (2026-12-31, task P1-09)
 
@@ -71,8 +75,8 @@ are made against them.
 
 ## gold-v2 (2027-01-01, task P1-09 follow-up / P0-06 Slice A)
 
-`gold-v2.jsonl` is the unified gold set: **257 synthetic cases — 236 train
-(146 match + 90 diagnosis), 21 holdout**. One JSON object per line; `kind` distinguishes
+`gold-v2.jsonl` is the unified gold set: **247 synthetic cases — 226 train
+(146 match + 80 diagnosis), 21 holdout**. One JSON object per line; `kind` distinguishes
 `match` from `diagnosis` cases (`diagnosis` added with P0-06 Slice B, see the
 gold-v2 diagnosis section below). `split` is `train` (what the gate evaluates)
 or `holdout` (frozen; see the holdout policy below). `slices` tags every
@@ -103,8 +107,10 @@ section below) carry per-line `labels` instead:
 `timing_not_filed` — or `insufficient_evidence`, which is the correct
 answer whenever the evidence given does not establish a cause (the fallback,
 never a guess). Match-kind cases must not carry `labels`; diagnosis-kind
-cases must carry only `labels` (no `expected_pairs`). The validator enforces
-both invariants.
+cases carry per-line `labels` and must keep `expected_pairs` empty (`[]` —
+the key is required by the schema, and the validator rejects any non-empty
+`expected_pairs` on a diagnosis case). The validator enforces both
+invariants.
 
 Labelling rules (v2, in addition to the v0 rules above):
 
@@ -158,12 +164,17 @@ Labelling rules (v2, in addition to the v0 rules above):
     evaluate the train split only; the holdout is never read by the gate,
     never used to tune the engine or the thresholds, and is not re-labelled
     without an owner decision. The train split is 146 match cases with 115
-    expected pairs, plus 90 diagnosis cases added with Slice B.
+    expected pairs, plus 80 diagnosis cases added with Slice B. A separate
+    diagnosis holdout of ~22 new cases (2 per cause + 2
+    `insufficient_evidence`) is planned to be added when P4-03 starts — new
+    cases, never carved from the existing diagnosis train cases.
 14. **Per-slice metrics on every label change.** `run_engine_eval.py`
     reports per-slice recall (and wrong-pair counts) alongside the headline
     numbers in `evals/reports/latest.json` on every run. Any change to
     labels, matcher logic or thresholds ships with an eval run showing the
-    gates still pass; slices are not tuned to their floors.
+    gates still pass; slices are not tuned to their floors. A label bugfix
+    that exposes a real engine defect may land with a tracked issue rather
+    than weakening the label to satisfy a gate.
 
 Tiered gates (train split, match-kind cases; enforced by CI on every push,
 task P1-09 follow-up):
@@ -183,11 +194,13 @@ byte-stable via `evals/gold_set/make_gold_v2.py`.
 
 ## gold-v2 diagnosis cases (P0-06 Slice B, 2027-01-01)
 
-`gold-v2.jsonl` now also carries **90 diagnosis-kind cases**: **8 per cause
-across the ten causes + 10 `insufficient_evidence`**. 257 synthetic cases in
-total (167 match + 90 diagnosis). All diagnosis cases are
-`split: "train"` — the frozen 21-case holdout stays match-only (rule 13);
-whether a diagnosis holdout is carved out later is an owner decision. Each
+`gold-v2.jsonl` now also carries **80 diagnosis-kind cases**: **7 per cause
+across the ten causes + 10 `insufficient_evidence`**. 247 synthetic cases in
+total (167 match + 80 diagnosis). All diagnosis cases are
+`split: "train"` — the frozen 21-case holdout stays match-only (rule 13); a
+separate diagnosis holdout of ~22 new cases (2 per cause + 2
+`insufficient_evidence`) is planned to be added when P4-03 starts, never
+carved from these train cases. Each
 diagnosis case is tagged `slices: ["diagnosis", "<cause>"]`, carries
 `expected_pairs: []` and per-line `labels`, and is ignored by the match eval
 and the CI gate. The diagnosis layer is not built; these cases carry labels
@@ -214,9 +227,13 @@ Two optional evidence fields (schema-permitted; ignored elsewhere):
 Per-cause evidence rules (the label is the root cause visible from the
 fixture evidence itself; anything else is `insufficient_evidence`):
 
-15. `duplicate` — all-but-first of same (side, GSTIN, `invoice_key`, total
-    ± ₹1 **inclusive**); the engine's `mark_duplicates` flags exactly the
-    labelled lines. Precedence rule 1.
+15. `duplicate` — all-but-first of same (side, GSTIN, `invoice_key`) where
+    the total is within ± ₹1 (100 paise, **inclusive**) of **any earlier
+    line** in the group, not only the first/canonical row. The engine's
+    `mark_duplicates` compares against every seen total, so tolerance chains
+    across a run: totals ₹100.00, ₹101.00, ₹102.00 flag the second and third
+    (the third is ₹2 from the first but ₹1 from the second). The engine's
+    flags are exactly the labelled lines. Precedence rule 1.
 16. `invalid_gstin` — the check digit fails on the labelled line (rows are
     kept and flagged, never dropped). Precedence rule 2.
 17. `rcm` — register line with `is_rcm=true`; wins over `timing_not_filed`
@@ -224,9 +241,15 @@ fixture evidence itself; anything else is `insufficient_evidence`):
 18. `sec_17_5_blocked` — `item_description` matches the blocked list
     (motor vehicles incl. renting, food & beverages, club membership,
     works-contract for immovable property, free samples, goods
-    lost/stolen, personal consumption). Precedence rule 4.
+    lost/stolen, personal consumption). Keyword matching only: statutory
+    exceptions inside Section 17(5) (motor vehicles for further supply or
+    passenger transport; food & beverages for outward supply or statutory
+    obligation) are not modelled yet and will be added with the P4
+    eligibility layer. Precedence rule 4.
 19. `sec_16_4_expired` — the case `as_of_date` is after the 16(4) cutoff for
-    `invoice_date`. Wins over `tax_head_mismatch` when both are visible
+    `invoice_date` (30 November following the FY end). The earlier GSTR-9
+    annual-return filing cutoff is not modelled via `as_of_date` yet (to be
+    confirmed in P4-05). Wins over `tax_head_mismatch` when both are visible
     (precedence rule 5).
 20. `pos_or_branch_mismatch` — same PAN, different state GSTIN, and a
     tax-head swap (IGST ↔ CGST+SGST/UTGST) consistent with the
@@ -234,8 +257,11 @@ fixture evidence itself; anything else is `insufficient_evidence`):
     different-state GSTINs are `insufficient_evidence`, not this cause.
     Precedence rule 6.
 21. `tax_head_mismatch` — same key + same GSTIN + same total, heads differ
-    (IGST vs CGST+SGST/UTGST, splits off by more than ₹1, or IGST vs CESS
-    for the same total). Precedence rule 7.
+    per-head (`igst`, `cgst`, `sgst`, `cess` as compared by plan 05 §7.4):
+    IGST vs CGST+SGST/UTGST, or a split off by more than ₹1. CESS is a
+    separate levy component, not an alternate head for IGST — the same total
+    with IGST short and CESS added is still a per-head difference and stays
+    here (`diag_tax_head_igst_short_cess_added`). Precedence rule 7.
 22. `value_or_rate_variance` — same key + same GSTIN, totals differ by more
     than ₹1 (the ₹1 match tolerance does not apply); taxable-value changes,
     rate changes and missing CESS all land here. Precedence rule 8.

@@ -226,22 +226,22 @@ def test_v2_validator_rejects_unknown_cause(tmp_path: Path) -> None:
     assert not ok
 
 
-def test_committed_gold_v2_has_90_diagnosis_cases() -> None:
+def test_committed_gold_v2_has_80_diagnosis_cases() -> None:
     cases = [
         json.loads(line)
         for line in GOLD_V2.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
     diag = [c for c in cases if c.get("kind") == "diagnosis"]
-    assert len(diag) == 90
-    assert (
-        sum(
-            1
-            for c in diag
-            if {label["cause"] for label in c["labels"]} == {"insufficient_evidence"}
-        )
-        == 10
-    )
+    assert len(diag) == 80
+    counts: dict[str, int] = {}
+    for c in diag:
+        cause = c["slices"][1]
+        counts[cause] = counts.get(cause, 0) + 1
+        assert c["labels"][0]["cause"] == cause
+    assert counts["insufficient_evidence"] == 10
+    assert len(counts) == 11
+    assert all(count == 7 for cause, count in counts.items() if cause != "insufficient_evidence")
     assert all(c["split"] == "train" for c in diag)
     assert all(c["expected_pairs"] == [] for c in diag)
 

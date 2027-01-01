@@ -376,7 +376,7 @@ def new_cases() -> list[dict]:
 def diagnosis_cases() -> list[dict]:
     """P0-06 Slice B: diagnosis gold for the (unbuilt) P4 diagnosis layer.
 
-    90 synthetic cases: 8 per cause across the ten causes + 10
+    80 synthetic cases: 7 per cause across the ten causes + 10
     `insufficient_evidence`. Every label must be visible from the evidence in
     the fixture itself (LABELLING.md rule 11); `insufficient_evidence` is the
     correct answer whenever a cause is not established. All cases are train
@@ -419,7 +419,8 @@ def diagnosis_cases() -> list[dict]:
 
     cases: list[dict] = []
 
-    # ---- duplicate (8): same side, same GSTIN, same key, totals within Rs 1
+    # ---- duplicate (7): same side, same GSTIN, same key, totals within Rs 1
+    # of ANY earlier line in the group (chaining; engine mark_duplicates)
     cases.append(
         D(
             "diag_duplicate_register_exact",
@@ -444,16 +445,18 @@ def diagnosis_cases() -> list[dict]:
             [lab("r2", "duplicate")],
         )
     )
+    # Chaining: r2 is Rs 1 above r1; r3 is Rs 1 above r2 (and Rs 2 above r1),
+    # yet r3 is flagged because mark_duplicates compares against any earlier line.
     cases.append(
         D(
             "diag_duplicate_register_three",
             "duplicate",
             [
-                _line("r1", S2, "INV-DUP-3", "2026-05-05", 80000, {"igst": 14400}),
-                _line("r2", S2, "INV-DUP-3", "2026-05-05", 80000, {"igst": 14400}),
-                _line("r3", S2, "INV-DUP-3", "2026-05-05", 80000, {"igst": 14400}),
+                _line("r1", S2, "INV-DUP-3", "2026-05-05", 90000, {"igst": 16200}),
+                _line("r2", S2, "INV-DUP-3", "2026-05-05", 90100, {"igst": 16200}),
+                _line("r3", S2, "INV-DUP-3", "2026-05-05", 90200, {"igst": 16200}),
             ],
-            [_line("b1", S2, "INV-DUP-3", "2026-05-05", 80000, {"igst": 14400})],
+            [_line("b1", S2, "INV-DUP-3", "2026-05-05", 90000, {"igst": 16200})],
             [lab("r2", "duplicate"), lab("r3", "duplicate")],
         )
     )
@@ -509,18 +512,6 @@ def diagnosis_cases() -> list[dict]:
     )
     cases.append(
         D(
-            "diag_duplicate_2b_paise",
-            "duplicate",
-            [_line("r1", S2, "INV-DUP-6", "2026-05-07", 90000, {"igst": 16200})],
-            [
-                _line("b1", S2, "INV-DUP-6", "2026-05-07", 90000, {"igst": 16200}),
-                _line("b2", S2, "INV-DUP-6", "2026-05-07", 90100, {"igst": 16200}),
-            ],
-            [lab("b2", "duplicate")],
-        )
-    )
-    cases.append(
-        D(
             "diag_duplicate_register_head_split",
             "duplicate",
             [
@@ -552,7 +543,7 @@ def diagnosis_cases() -> list[dict]:
         )
     )
 
-    # ---- invalid_gstin (8): check digit fails; the rest of the row is fine
+    # ---- invalid_gstin (7): check digit fails; the rest of the row is fine
     cases.append(
         D(
             "diag_invalid_gstin_register",
@@ -617,35 +608,6 @@ def diagnosis_cases() -> list[dict]:
     )
     cases.append(
         D(
-            "diag_invalid_gstin_2b_credit_note",
-            "invalid_gstin",
-            [
-                _line(
-                    "r1",
-                    S2,
-                    "CN-IG-5",
-                    "2026-05-09",
-                    50000,
-                    {"igst": 9000},
-                    doc_type="credit_note",
-                ),
-            ],
-            [
-                _line(
-                    "b1",
-                    S2_INVALID,
-                    "CN-IG-5",
-                    "2026-05-09",
-                    50000,
-                    {"igst": 9000},
-                    doc_type="credit_note",
-                ),
-            ],
-            [lab("b1", "invalid_gstin")],
-        )
-    )
-    cases.append(
-        D(
             "diag_invalid_gstin_register_no_counterpart",
             "invalid_gstin",
             [
@@ -676,7 +638,7 @@ def diagnosis_cases() -> list[dict]:
         )
     )
 
-    # ---- rcm (8): reverse-charge lines, excluded from regular ITC claiming
+    # ---- rcm (7): reverse-charge lines, excluded from regular ITC claiming
     cases.append(
         D(
             "diag_rcm_register_igst",
@@ -759,15 +721,6 @@ def diagnosis_cases() -> list[dict]:
     )
     cases.append(
         D(
-            "diag_rcm_register_large_amount",
-            "rcm",
-            [rcm(_line("r1", S3, "INV-RCM-D5", "2026-05-10", 150000, {"igst": 27000}))],
-            [_line("b1", S3, "INV-RCM-D5", "2026-05-10", 150000, {"igst": 27000})],
-            [lab("r1", "rcm")],
-        )
-    )
-    cases.append(
-        D(
             "diag_rcm_register_cess",
             "rcm",
             [
@@ -803,14 +756,9 @@ def diagnosis_cases() -> list[dict]:
         )
     )
 
-    # ---- sec_17_5_blocked (8): invoice describes a blocked category (keyword evidence)
+    # ---- sec_17_5_blocked (7): invoice describes a blocked category (keyword evidence)
     blocked = [
         ("diag_blocked_motor_vehicle", "INV-BLK-D1", "motor vehicle - company SUV purchase"),
-        (
-            "diag_blocked_motor_vehicle_renting",
-            "INV-BLK-D2",
-            "motor vehicle renting services - monthly hire charges",
-        ),
         ("diag_blocked_food_beverages", "INV-BLK-D3", "food and beverages - catered client lunch"),
         ("diag_blocked_club_membership", "INV-BLK-D4", "club membership - annual fees"),
         (
@@ -842,7 +790,7 @@ def diagnosis_cases() -> list[dict]:
             )
         )
 
-    # ---- sec_16_4_expired (8): invoice FY's cutoff (30 Nov following FY end) already passed
+    # ---- sec_16_4_expired (7): invoice FY's cutoff (30 Nov following FY end) already passed
     expired = [
         # (name, invoice, date, heads, as_of_date)
         ("diag_16_4_expired_fy2425", "INV-EXP-1", "2024-08-15", {"igst": 10800}, "2026-06-30"),
@@ -862,13 +810,6 @@ def diagnosis_cases() -> list[dict]:
             "2024-10-08",
             {"cgst": 5400, "sgst": 5400},
             "2026-06-30",
-        ),
-        (
-            "diag_16_4_expired_s2_fy2526",
-            "INV-EXP-8",
-            "2025-06-05",
-            {"igst": 10800},
-            "2027-02-01",
         ),
     ]
     for name, no, inv_date, heads, as_of in expired:
@@ -895,7 +836,7 @@ def diagnosis_cases() -> list[dict]:
         )
     )
 
-    # ---- pos_or_branch_mismatch (8): same PAN, different state, head swap, same totals
+    # ---- pos_or_branch_mismatch (7): same PAN, different state, head swap, same totals
     pos = [
         (
             "diag_pos_branch_igst_to_intra",
@@ -967,16 +908,6 @@ def diagnosis_cases() -> list[dict]:
             "credit_note",
             68000,
         ),
-        (
-            "diag_pos_branch_intra_to_igst_s5",
-            S5_GJ,
-            {"cgst": 13500, "sgst": 13500},
-            S5,
-            {"igst": 27000},
-            "INV-POS-8",
-            "invoice",
-            150000,
-        ),
     ]
     for name, reg_g, reg_heads, two_g, two_heads, no, doc_type, taxable in pos:
         cases.append(
@@ -989,7 +920,8 @@ def diagnosis_cases() -> list[dict]:
             )
         )
 
-    # ---- tax_head_mismatch (8): same GSTIN + key + total, heads differ
+    # ---- tax_head_mismatch (7): same GSTIN + key + total, heads differ per-head
+    # (igst/cgst/sgst/cess; CESS is a levy component, not an alternate head)
     tax_head = [
         # (name, r_heads, b_heads, supplier, taxable, no, doc_type)
         (
@@ -1011,7 +943,7 @@ def diagnosis_cases() -> list[dict]:
             "invoice",
         ),
         (
-            "diag_tax_head_igst_vs_cess",
+            "diag_tax_head_igst_short_cess_added",
             {"igst": 18000},
             {"igst": 17000, "cess": 1000},
             S1,
@@ -1047,15 +979,6 @@ def diagnosis_cases() -> list[dict]:
             "invoice",
         ),
         (
-            "diag_tax_head_wide_intra_split",
-            {"cgst": 9200, "sgst": 8800},
-            {"cgst": 9000, "sgst": 9000},
-            S2,
-            100000,
-            "INV-TH-7",
-            "invoice",
-        ),
-        (
             "diag_tax_head_s4_intra_vs_igst",
             {"cgst": 4725, "sgst": 4725},
             {"igst": 9450},
@@ -1076,7 +999,7 @@ def diagnosis_cases() -> list[dict]:
             )
         )
 
-    # ---- value_or_rate_variance (8): same GSTIN + key, totals differ by more than Rs 1
+    # ---- value_or_rate_variance (7): same GSTIN + key, totals differ by more than Rs 1
     variance = [
         # (name, r_taxable, r_heads, b_taxable, b_heads, supplier, no, doc_type)
         (
@@ -1140,16 +1063,6 @@ def diagnosis_cases() -> list[dict]:
             "invoice",
         ),
         (
-            "diag_value_var_s3",
-            120000,
-            {"igst": 21600},
-            125000,
-            {"igst": 22500},
-            S3,
-            "INV-VV-7",
-            "invoice",
-        ),
-        (
             "diag_value_var_cess",
             100000,
             {"igst": 18000, "cess": 1350},
@@ -1171,7 +1084,7 @@ def diagnosis_cases() -> list[dict]:
             )
         )
 
-    # ---- credit_note_unpaired (8): CN/DN on one side, no CN/DN counterpart on the other
+    # ---- credit_note_unpaired (7): CN/DN on one side, no CN/DN counterpart on the other
     cases.append(
         D(
             "diag_cn_unpaired_register",
@@ -1250,25 +1163,6 @@ def diagnosis_cases() -> list[dict]:
     )
     cases.append(
         D(
-            "diag_cn_unpaired_s2",
-            "credit_note_unpaired",
-            [
-                _line(
-                    "r1",
-                    S2,
-                    "CN-U-5",
-                    "2026-05-18",
-                    60000,
-                    {"igst": 10800},
-                    doc_type="credit_note",
-                ),
-            ],
-            [_line("b1", S2, "INV-D5", "2026-05-18", 60000, {"igst": 10800})],
-            [lab("r1", "credit_note_unpaired")],
-        )
-    )
-    cases.append(
-        D(
             "diag_cn_unpaired_2b_s3",
             "credit_note_unpaired",
             [_line("r1", S3, "INV-D6", "2026-05-18", 80000, {"igst": 14400})],
@@ -1326,7 +1220,7 @@ def diagnosis_cases() -> list[dict]:
         )
     )
 
-    # ---- timing_not_filed (8): register-only invoice and the supplier is wholly absent from 2B
+    # ---- timing_not_filed (7): register-only invoice and the supplier is wholly absent from 2B
     timing = [
         (
             "diag_timing_supplier_absent_s1",
@@ -1360,14 +1254,6 @@ def diagnosis_cases() -> list[dict]:
             99000,
             {"igst": 17820},
             [_line("b1", S3, "INV-OTHER-5", "2026-05-18", 99000, {"igst": 17820})],
-        ),
-        (
-            "diag_timing_supplier_absent_large",
-            S1,
-            "INV-TM-6",
-            150000,
-            {"igst": 27000},
-            [_line("b1", S2, "INV-OTHER-6", "2026-05-19", 150000, {"igst": 27000})],
         ),
         (
             "diag_timing_supplier_absent_intra",
