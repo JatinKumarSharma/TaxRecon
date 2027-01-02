@@ -1,29 +1,19 @@
-"""JSON logging with a secret-redaction filter (plan 05 §5)."""
+"""JSON logging with secret redaction (plan 05 A5, P2-02).
+
+The scrubbing implementation lives in :mod:`taxrecon.llm.redact`; it masks
+credential-named fields, registered/provider keys and common key shapes in log
+messages and exceptions. ``redact`` is re-exported here for existing callers.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
-import re
-from collections.abc import Mapping
 from contextvars import ContextVar
 
+from taxrecon.llm.redact import redact
+
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
-
-_SECRET_RE = re.compile(r"(token|secret|password|authorization|api_?key)", re.IGNORECASE)
-_REDACTED = "***"
-
-
-def redact(value: object) -> object:
-    if isinstance(value, Mapping):
-        out: dict[str, object] = {}
-        for k, v in value.items():
-            key = str(k)
-            out[key] = _REDACTED if _SECRET_RE.search(key) else redact(v)
-        return out
-    if isinstance(value, (list, tuple)):
-        return [redact(v) for v in value]
-    return value
 
 
 class JsonFormatter(logging.Formatter):
@@ -52,3 +42,6 @@ def setup_logging(level: str = "INFO") -> None:
     for noisy in ("uvicorn.access", "uvicorn.error", "uvicorn"):
         noisy_logger = logging.getLogger(noisy)
         noisy_logger.handlers = [handler]
+
+
+__all__ = ["JsonFormatter", "redact", "request_id_var", "setup_logging"]
