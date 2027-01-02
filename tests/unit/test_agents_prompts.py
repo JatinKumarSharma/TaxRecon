@@ -115,7 +115,7 @@ def session_factory(
 def test_committed_prompts_match_the_manifest() -> None:
     manifest = load_manifest()
     agents = manifest.agents()
-    assert agents == ("connection_test",)
+    assert agents == ("connection_test", "diagnosis")
     record = manifest.find("connection_test", "v1")
     assert record is not None
     assert record.variables == ("schema",)
@@ -196,6 +196,12 @@ def test_editing_committed_prompt_fails_until_a_new_version_is_added(
     entries = [
         _entry(temp_prompts, "connection_test", "v1", ["schema"]),
         _entry(temp_prompts, "connection_test", "v2", ["schema"]),
+        _entry(
+            temp_prompts,
+            "diagnosis",
+            "v1",
+            ["evidence_table", "period", "rules_summary", "taxonomy"],
+        ),
     ]
     _write_manifest(temp_prompts, entries)
 
@@ -285,7 +291,7 @@ def test_prompt_names_and_versions_are_validated(temp_prompts: Path) -> None:
         load_prompt("Connection_Test", prompts_dir=temp_prompts)
     assert uppercase.value.code == "prompt_not_found"
     with pytest.raises(PromptError) as unknown_agent:
-        load_prompt("diagnosis", prompts_dir=temp_prompts)
+        load_prompt("summariser", prompts_dir=temp_prompts)
     assert unknown_agent.value.code == "prompt_not_found"
 
 

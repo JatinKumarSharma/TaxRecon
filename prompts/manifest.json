@@ -9,6 +9,18 @@
       "variables": [
         "schema"
       ]
+    },
+    {
+      "agent": "diagnosis",
+      "version": "v1",
+      "file": "diagnosis/v1.md",
+      "sha256": "e6397d79c0b6c51ccf246448ee6988fe8a9396ea50f0399048c313a5802010c1",
+      "variables": [
+        "evidence_table",
+        "period",
+        "rules_summary",
+        "taxonomy"
+      ]
     }
   ]
 }
