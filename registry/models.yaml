@@ -6,8 +6,15 @@
 # >= 32K context, commercial-use licence) and the gate record, and rejects a
 # registry whose declared tier disagrees.
 #
-# Groq api_model_id values are checked against Groq's live model list in P3-04;
-# GPT-OSS 120B / 20B are the only free-plan chat candidates as of 2026-12-27.
+# Groq api_model_id values were checked against Groq's live model list in P3-04
+# (both answered on 2027-01-02). GPT-OSS 120B / 20B are the only free-plan chat
+# candidates as of 2026-12-27. P3-04 (2027-01-02) gated both on the gold-v2
+# train diagnosis cases (prompt v1): neither met the bars (120B schema_valid
+# 1.0 / accuracy 0.625 / abstain 0.3; 20B 0.9125 / 0.5 / 0.1; citation 1.0 both),
+# so both are recorded as compatible_warning with verified_on + gate_result and
+# the hosted launch stays engine-only with precomputed demo diagnoses. Reports:
+# evals/reports/models/groq-gpt-oss-120b-20270102.json,
+# evals/reports/models/groq-gpt-oss-20b-20270102.json.
 # Native providers (OpenAI, Anthropic, Google, Mistral, OpenRouter) are added
 # when their adapters exist (P9-02), so the registry never advertises an adapter
 # that is not implemented.
@@ -31,9 +38,16 @@ models:
     price_out_usd_per_mtok: 0.0
     download_gb: null
     hardware_note: "Groq hosted API on the free plan (no card); 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day as of 2026-12-27"
-    tier: unverified
-    verified_on: null
-    gate_result: null
+    tier: compatible_warning
+    verified_on: "2027-01-02"
+    gate_result:
+      gold_set_version: gold-v2
+      schema_valid: 1.0
+      accuracy: 0.625
+      abstain: 0.3
+      citation: 1.0
+      median_latency_ms: 1221.5
+      cost_per_100: 0.0
     status: active
     replacement_id: null
 
@@ -53,9 +67,16 @@ models:
     price_out_usd_per_mtok: 0.0
     download_gb: null
     hardware_note: "Groq hosted API on the free plan (no card); 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day as of 2026-12-27"
-    tier: unverified
-    verified_on: null
-    gate_result: null
+    tier: compatible_warning
+    verified_on: "2027-01-02"
+    gate_result:
+      gold_set_version: gold-v2
+      schema_valid: 0.9125
+      accuracy: 0.5
+      abstain: 0.1
+      citation: 1.0
+      median_latency_ms: 1358.5
+      cost_per_100: 0.0
     status: active
     replacement_id: null
 

@@ -162,7 +162,7 @@ def test_floor_check_reports_every_failure_at_once() -> None:
     }
 
 
-def test_committed_registry_validates_candidates_are_unverified() -> None:
+def test_committed_registry_validates_gate_outcomes() -> None:
     path = default_registry_path()
     assert path.name == "models.yaml"
     registry = load_registry()
@@ -173,8 +173,25 @@ def test_committed_registry_validates_candidates_are_unverified() -> None:
     groq = [entry for entry in registry if entry.provider == "groq"]
     assert {entry.id for entry in groq} == {"gpt-oss-120b", "gpt-oss-20b"}
     assert all(entry.floor_check().ok for entry in registry)
-    assert all(entry.tier == "unverified" for entry in registry)
-    assert all(entry.gate_result is None and entry.verified_on is None for entry in registry)
+    # P3-04 (2027-01-02): both Groq candidates were gated on the gold-v2 train
+    # diagnosis cases and fell below the bars (accuracy 0.625 / 0.5, abstain
+    # 0.3 / 0.1; 20b also schema_valid 0.9125), so they are recorded as
+    # compatible_warning with verified_on + gate_result. Ollama candidates
+    # stay unverified.
+    assert all(entry.tier == "compatible_warning" for entry in groq)
+    assert all(entry.gate_result is not None for entry in groq)
+    assert all(entry.verified_on == "2027-01-02" for entry in groq)
+    by_id = {entry.id: entry for entry in registry}
+    assert by_id["gpt-oss-120b"].gate_result is not None
+    assert by_id["gpt-oss-120b"].gate_result.accuracy == pytest.approx(0.625)
+    assert by_id["gpt-oss-20b"].gate_result is not None
+    assert by_id["gpt-oss-20b"].gate_result.schema_valid == pytest.approx(0.9125)
+    assert all(entry.tier == "unverified" for entry in registry if entry.provider != "groq")
+    assert all(
+        entry.gate_result is None and entry.verified_on is None
+        for entry in registry
+        if entry.provider != "groq"
+    )
     assert registry.get("gpt-oss-120b").api_model_id == "openai/gpt-oss-120b"
     with pytest.raises(KeyError):
         registry.get("missing-model")

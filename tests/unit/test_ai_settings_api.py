@@ -289,7 +289,7 @@ def test_owner_sets_groq_key_encrypted_and_key_is_never_returned(
     assert body["mode"] == "api"
     assert body["provider"] == "groq"
     assert body["model"] == "gpt-oss-120b"
-    assert body["tier"] == "unverified"
+    assert body["tier"] == "compatible_warning"  # P3-04 measured, 2027-01-02 (report committed)
     assert body["has_key"] is True
     assert body["key_hint"] == "\u20267f2a"
     assert body["monthly_cap_usd"] == 12.5
