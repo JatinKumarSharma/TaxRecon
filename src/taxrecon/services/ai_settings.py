@@ -158,6 +158,50 @@ def _cap_quantum(value: Decimal) -> Decimal:
     return value.quantize(_CAP_QUANTUM, rounding=ROUND_HALF_UP)
 
 
+def build_adapter(
+    target: AdapterTarget,
+    *,
+    settings: Settings,
+    registry: ModelRegistry,
+    adapter_factory: AdapterFactory | None = None,
+    resolver: HostResolver | None = None,
+) -> LLMProvider:
+    """Build the provider adapter for ``target`` (shared by settings and diagnosis).
+
+    ``adapter_factory``, when given, is used for every provider (tests inject a
+    fake); otherwise the concrete adapter is constructed from ``settings`` and
+    the registry. Provider construction is the only place that knows a key.
+    """
+    if adapter_factory is not None:
+        return adapter_factory(target)
+    if target.provider == "groq":
+        if not target.api_key:
+            raise LLMError("api_key_missing", "No API key is configured for Groq.", retryable=False)
+        return GroqAdapter(target.api_key, registry=registry)
+    if target.provider == "openai_compat":
+        return OpenAICompatAdapter(
+            target.base_url or "",
+            target.api_key,
+            edition=settings.edition,
+            allowlist=settings.openai_compat_allowlist_list,
+            registry=registry,
+            resolver=resolver,
+        )
+    if target.provider == "ollama":
+        return OllamaAdapter(
+            target.base_url or settings.ollama_base_url,
+            edition=settings.edition,
+            allowed_hosts=settings.ollama_allowed_hosts_list,
+            registry=registry,
+            resolver=resolver,
+        )
+    raise LLMError(
+        "unsupported_model",
+        f"provider {target.provider!r} is not supported",
+        retryable=False,
+    )
+
+
 class AISettingsService:
     """Read/write AI provider configuration for an organisation."""
 
@@ -935,35 +979,12 @@ class AISettingsService:
         return mapping
 
     def _build_adapter(self, target: AdapterTarget) -> LLMProvider:
-        if self._adapter_factory is not None:
-            return self._adapter_factory(target)
-        if target.provider == "groq":
-            if not target.api_key:
-                raise LLMError(
-                    "api_key_missing", "No API key is configured for Groq.", retryable=False
-                )
-            return GroqAdapter(target.api_key, registry=self._registry)
-        if target.provider == "openai_compat":
-            return OpenAICompatAdapter(
-                target.base_url or "",
-                target.api_key,
-                edition=self._settings.edition,
-                allowlist=self._settings.openai_compat_allowlist_list,
-                registry=self._registry,
-                resolver=self._resolver,
-            )
-        if target.provider == "ollama":
-            return OllamaAdapter(
-                target.base_url or self._settings.ollama_base_url,
-                edition=self._settings.edition,
-                allowed_hosts=self._settings.ollama_allowed_hosts_list,
-                registry=self._registry,
-                resolver=self._resolver,
-            )
-        raise LLMError(
-            "unsupported_model",
-            f"provider {target.provider!r} is not supported",
-            retryable=False,
+        return build_adapter(
+            target,
+            settings=self._settings,
+            registry=self._registry,
+            adapter_factory=self._adapter_factory,
+            resolver=self._resolver,
         )
 
     @staticmethod

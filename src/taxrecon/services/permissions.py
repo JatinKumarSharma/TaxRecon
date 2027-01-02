@@ -16,14 +16,16 @@ ROLES: tuple[str, ...] = ("owner", "admin", "preparer", "approver", "viewer")
 
 SETTINGS_AI = "settings.ai"
 SETTINGS_AI_VIEW = "settings.ai.view"
+DIAGNOSE = "exceptions.diagnose"
 
 # Doc 04 §6: "View dashboard, exceptions, diagnoses, exports" is every role;
-# "Configure AI provider and model" is owner/admin. Reading the AI settings is
-# part of configuring them (plan 05 §6.7: GET /settings/ai is owner/admin).
+# "Configure AI provider and model" is owner/admin; "Edit exception state,
+# request re-diagnosis" is owner/admin/preparer. P6a-03 fills in the remaining
+# capabilities from doc 04 §6 and the security matrix test.
 CAN: dict[str, frozenset[str]] = {
-    "owner": frozenset({SETTINGS_AI, SETTINGS_AI_VIEW}),
-    "admin": frozenset({SETTINGS_AI, SETTINGS_AI_VIEW}),
-    "preparer": frozenset(),
+    "owner": frozenset({SETTINGS_AI, SETTINGS_AI_VIEW, DIAGNOSE}),
+    "admin": frozenset({SETTINGS_AI, SETTINGS_AI_VIEW, DIAGNOSE}),
+    "preparer": frozenset({DIAGNOSE}),
     "approver": frozenset(),
     "viewer": frozenset(),
 }

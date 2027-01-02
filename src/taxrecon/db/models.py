@@ -514,14 +514,15 @@ class ExceptionEvent(Base):
     """Timeline entry for one exception (plan 05 §5, P4-01).
 
     Written insert-only by the service layer (never UPDATE/DELETE in code
-    paths): opened/updated/diagnosed/overridden/actioned/closed with a
+    paths): opened/updated/diagnosed/overridden/actioned/closed/failed with a
     JSON before/after diff of the fields that changed.
     """
 
     __tablename__ = "exception_events"
     __table_args__ = (
         CheckConstraint(
-            "event IN ('opened', 'updated', 'diagnosed', 'overridden', 'actioned', 'closed')",
+            "event IN ('opened', 'updated', 'diagnosed', 'overridden', "
+            "'actioned', 'closed', 'failed')",
             name="event",
         ),
         CheckConstraint(

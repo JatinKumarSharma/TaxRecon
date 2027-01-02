@@ -58,6 +58,13 @@ class RunInProgressError(TaxReconError):
     code = "run_in_progress"
 
 
+class ExceptionNotFoundError(TaxReconError):
+    """One or more exception ids do not exist in the organisation."""
+
+    status_code = HTTP_404_NOT_FOUND
+    code = "exception_not_found"
+
+
 class ForbiddenError(TaxReconError):
     """The caller's role lacks the required capability (plan 05 §11.1)."""
 
