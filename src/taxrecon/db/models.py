@@ -399,3 +399,30 @@ class AgentRun(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
+
+
+class ModelCheck(Base):
+    """One smoke-test or gate result for a model (plan 05 §5, P3-02/P3-03).
+
+    ``org_id`` is nullable because maintainer gate runs have no organisation.
+    ``result_json`` carries the full per-case report (cases, counts, gold-set
+    hash, prompt version); it is stored, never sent anywhere off-site.
+    """
+
+    __tablename__ = "model_checks"
+    __table_args__ = (
+        CheckConstraint("kind IN ('smoke', 'gate')", name="kind"),
+        Index("ix_model_checks_model_kind", "model_id", "kind"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str | None] = mapped_column(ForeignKey("orgs.id"), nullable=True)
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    gold_set_version: Mapped[str] = mapped_column(Text, nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    result_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )

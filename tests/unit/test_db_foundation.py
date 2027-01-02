@@ -33,6 +33,7 @@ APP_TABLES = {
     "platform_quota",
     "provider_configs",
     "agent_runs",
+    "model_checks",
 }
 
 

@@ -11,9 +11,10 @@ from taxrecon.db.models import Base
 
 # Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
 TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches", "provider_configs"}
-# jobs, usage_ledger and agent_runs are the org-scoped tables whose org_id is
-# nullable (platform jobs; guest/platform-key usage/trace rows).
-ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger", "agent_runs"}
+# jobs, usage_ledger, agent_runs and model_checks are the org-scoped tables
+# whose org_id is nullable (platform jobs; guest/platform-key usage/trace rows;
+# maintainer gate runs).
+ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger", "agent_runs", "model_checks"}
 
 
 def _expression_name(expression: Any) -> str | None:
@@ -133,6 +134,31 @@ def test_agent_runs_table_matches_plan() -> None:
     assert statuses and "ok" in statuses[0] and "parked" in statuses[0]
 
 
+def test_model_checks_table_matches_plan() -> None:
+    table = Base.metadata.tables["model_checks"]
+    expected_columns = {
+        "org_id",
+        "provider",
+        "model_id",
+        "kind",
+        "gold_set_version",
+        "passed",
+        "result_json",
+        "created_at",
+    }
+    assert expected_columns <= {column.name for column in table.columns}
+    assert table.columns["org_id"].nullable is True
+    assert any(fk.target_fullname == "orgs.id" for fk in table.columns["org_id"].foreign_keys)
+    indexes = {index.name: index for index in table.indexes}
+    assert "ix_model_checks_model_kind" in indexes
+    kinds = [
+        str(constraint.sqltext)
+        for constraint in table.constraints
+        if isinstance(constraint, sa.CheckConstraint) and constraint.name == "ck_model_checks_kind"
+    ]
+    assert kinds and "gate" in kinds[0] and "smoke" in kinds[0]
+
+
 def test_llm_budget_tables_match_plan() -> None:
     ledger = Base.metadata.tables["usage_ledger"]
     indexes = {index.name: index for index in ledger.indexes}
@@ -171,6 +197,7 @@ def test_foundation_tables_are_registered() -> None:
         "jobs",
         "app_meta",
         "agent_runs",
+        "model_checks",
     }
     assert expected <= set(Base.metadata.tables)
     assert isinstance(Base.metadata, sa.MetaData)

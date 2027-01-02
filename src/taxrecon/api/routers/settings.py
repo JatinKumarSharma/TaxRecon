@@ -149,6 +149,16 @@ async def test_ai_connection(
     return await service.test_connection(_org_id(principal, service), override)
 
 
+@router.post("/settings/ai/smoke")
+async def smoke_ai_settings(
+    request: Request,
+    principal: Annotated[Principal, Depends(require(SETTINGS_AI))],
+) -> dict[str, Any]:
+    """Run the 10-case smoke check and store a ``model_checks`` row."""
+    service = get_ai_settings_service(request)
+    return await service.run_smoke(_org_id(principal, service))
+
+
 @router.get("/settings/ai/models")
 async def list_ai_models(
     request: Request,

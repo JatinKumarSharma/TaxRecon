@@ -31,6 +31,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from taxrecon.agents import smoke as smoke_runner
 from taxrecon.agents.prompts import render_prompt
 from taxrecon.api.errors import (
     InvalidBaseUrlError,
@@ -43,7 +44,7 @@ from taxrecon.api.errors import (
 )
 from taxrecon.config import Settings, get_settings
 from taxrecon.db.engine import session_scope
-from taxrecon.db.models import Org, ProviderConfig, UsageLedger, utcnow
+from taxrecon.db.models import ModelCheck, Org, ProviderConfig, UsageLedger, utcnow
 from taxrecon.llm.adapters.groq import GroqAdapter
 from taxrecon.llm.adapters.ollama import OllamaAdapter, OllamaModelInfo
 from taxrecon.llm.adapters.openai_compat import OpenAICompatAdapter
@@ -827,6 +828,111 @@ class AISettingsService:
             "finish_reason": response.finish_reason,
             "checked_at": utcnow().isoformat(),
         }
+
+    # ------------------------------------------------------ smoke test
+
+    async def run_smoke(self, org_id: str) -> dict[str, Any]:
+        """Run the 10-case smoke check and store a ``model_checks`` row."""
+        with self._session_factory() as session:
+            stored = session.scalar(
+                select(ProviderConfig).where(
+                    ProviderConfig.org_id == org_id,
+                    ProviderConfig.is_fallback.is_(False),
+                )
+            )
+            stored_mode = stored.mode if stored is not None else None
+            stored_provider = stored.provider if stored is not None else None
+            stored_model = stored.model_id if stored is not None else None
+            stored_base_url = stored.base_url if stored is not None else None
+            stored_key_enc = stored.api_key_enc if stored is not None else None
+
+        if stored is None or stored.mode == "engine_only" or stored.provider is None:
+            raise InvalidSettingsError(
+                "No AI model is configured; set a provider and model before running "
+                "the smoke test.",
+                details={"org_id": org_id},
+            )
+        target = self._resolve_target(
+            mode=stored_mode,
+            provider=stored_provider,
+            model=stored_model,
+            base_url=stored_base_url,
+            is_fallback=False,
+        )
+        assert target.provider is not None and target.model is not None
+
+        api_key: str | None = None
+        if target.mode == "api":
+            if stored_key_enc is not None:
+                try:
+                    api_key = decrypt_secret(stored_key_enc, self._settings.secret_key)
+                except CryptoError as exc:
+                    raise KeyUnreadableError(
+                        "The stored API key cannot be decrypted; re-enter it.",
+                        details={"reason": exc.code},
+                    ) from None
+            if target.provider == "groq" and not api_key:
+                raise ProviderTestError(
+                    "api_key_missing",
+                    "No API key is stored for Groq; save a key before running the smoke test.",
+                    details={"provider": "groq", "model": target.model},
+                )
+
+        adapter_target = AdapterTarget(
+            provider=target.provider,
+            model=target.model,
+            base_url=target.base_url,
+            api_key=api_key,
+        )
+        if api_key:
+            register_secret(api_key)
+        adapter: LLMProvider | None = None
+        report: smoke_runner.SmokeReport | None = None
+        started = time.perf_counter()
+        try:
+            adapter = self._build_adapter(adapter_target)
+            report = await smoke_runner.run_smoke(
+                adapter,
+                model=target.model,
+                provider_name=target.provider or "",
+                max_output_tokens=1200,
+                timeout_s=60.0 if target.provider == "ollama" else 30.0,
+            )
+        finally:
+            if adapter is not None:
+                await self._close_adapter(adapter)
+        assert report is not None
+        mapping = report.to_mapping(org_id=org_id)
+        check_id = str(uuid.uuid4())
+        with self._session_factory() as session:
+            session.add(
+                ModelCheck(
+                    id=check_id,
+                    org_id=org_id,
+                    provider=target.provider or "unknown",
+                    model_id=target.model,
+                    kind="smoke",
+                    gold_set_version=mapping["gold_set_version"],
+                    passed=report.passed,
+                    result_json=mapping,
+                    created_at=utcnow(),
+                )
+            )
+            row = session.scalar(
+                select(ProviderConfig).where(
+                    ProviderConfig.org_id == org_id,
+                    ProviderConfig.is_fallback.is_(False),
+                )
+            )
+            if row is not None:
+                row.smoke_status = "passed" if report.passed else "failed"
+                row.smoke_result_json = mapping
+                row.updated_at = utcnow()
+            session.commit()
+        mapping["model_check_id"] = check_id
+        mapping["smoke_status"] = "passed" if report.passed else "failed"
+        mapping["duration_ms"] = int((time.perf_counter() - started) * 1000)
+        return mapping
 
     def _build_adapter(self, target: AdapterTarget) -> LLMProvider:
         if self._adapter_factory is not None:
