@@ -10,6 +10,12 @@ provider directly.  The router:
   calls in flight;
 * checks/reserves budget before each call (BYOK micro-USD ceiling/cap,
   platform request/token quotas via :class:`BudgetStore`);
+* rides on top of provider default timeouts: 30 s for API calls (BYOK and
+  platform) and 60 s for local (Ollama) calls, with caller-provided lower
+  timeouts honoured and higher values capped;
+* caps BYOK concurrency at 4 API calls / 2 local calls in flight and caps
+  task output tokens (BYOK 1,200 diagnosis / 2,000 other; platform 700
+  diagnosis / 400 other, under the platform policy ceiling);
 * retries only retryable provider errors (429/5xx/timeout/network) up to two
   times with exponential backoff and jitter, honouring ``Retry-After`` (cap
   15 s), never retrying 4xx validation errors or a daily-quota 429;
@@ -47,6 +53,14 @@ from taxrecon.llm.registry import ModelEntry, ModelRegistry, get_registry
 BillingMode = Literal["byok", "platform"]
 BreakerKey = tuple[str, str]
 
+BYOK_API_TIMEOUT_S = 30.0
+BYOK_LOCAL_TIMEOUT_S = 60.0
+PLATFORM_TIMEOUT_S = 30.0
+BYOK_TASK_MAX_OUTPUT_TOKENS = 1200  # diagnosis; every other BYOK task caps at 2000
+BYOK_DRAFT_MAX_OUTPUT_TOKENS = 2000
+PLATFORM_DIAGNOSIS_MAX_OUTPUT_TOKENS = 700
+PLATFORM_OTHER_MAX_OUTPUT_TOKENS = 400
+
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
@@ -56,6 +70,44 @@ def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=UTC)
     return value.astimezone(UTC)
+
+
+def byok_task_max_output_tokens(kind: str) -> int:
+    """BYOK per-call output cap: 1,200 for diagnosis, 2,000 for everything else."""
+    if kind.strip().lower() == "diagnosis":
+        return BYOK_TASK_MAX_OUTPUT_TOKENS
+    return BYOK_DRAFT_MAX_OUTPUT_TOKENS
+
+
+def platform_task_max_output_tokens(kind: str) -> int:
+    """Platform per-call output cap: 700 for diagnosis, 400 for everything else."""
+    if kind.strip().lower() == "diagnosis":
+        return PLATFORM_DIAGNOSIS_MAX_OUTPUT_TOKENS
+    return PLATFORM_OTHER_MAX_OUTPUT_TOKENS
+
+
+def effective_timeout_s(
+    requested: float | None,
+    *,
+    is_local: bool = False,
+    api_default_s: float = BYOK_API_TIMEOUT_S,
+    local_default_s: float = BYOK_LOCAL_TIMEOUT_S,
+) -> float:
+    """Provider timeout for one call (30 s API / 60 s local).
+
+    A caller-provided lower timeout wins; a higher one is capped at the
+    provider default so a stray large value can never pin a provider open.
+    """
+    default = local_default_s if is_local else api_default_s
+    if requested is None:
+        return default
+    try:
+        value = float(requested)
+    except (TypeError, ValueError):
+        return default
+    if value <= 0:
+        return default
+    return min(value, default)
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,6 +373,8 @@ class LLMRouter:
         breaker: CircuitBreaker | None = None,
         pacer: PlatformPacer | None = None,
         per_request_ceiling_micro_usd: int = BYOK_PER_REQUEST_CEILING_MICRO_USD,
+        byok_api_inflight: int = 4,
+        byok_local_inflight: int = 2,
         monotonic: Callable[[], float] | None = None,
         utcnow: Callable[[], datetime] | None = None,
         sleep: Callable[[float], Awaitable[None]] | None = None,
@@ -342,7 +396,17 @@ class LLMRouter:
             clock=monotonic,
             sleep=sleep,
         )
+        if byok_api_inflight <= 0:
+            raise ValueError("byok_api_inflight must be positive")
+        if byok_local_inflight <= 0:
+            raise ValueError("byok_local_inflight must be positive")
         self.per_request_ceiling_micro_usd = per_request_ceiling_micro_usd
+        self.byok_api_inflight = byok_api_inflight
+        self.byok_local_inflight = byok_local_inflight
+        self._byok_api_sem = asyncio.Semaphore(byok_api_inflight)
+        self._byok_local_sem = asyncio.Semaphore(byok_local_inflight)
+        self._byok_inflight = {"api": 0, "local": 0}
+        self.max_observed_byok_inflight = {"api": 0, "local": 0}
 
     # ------------------------------------------------------------- helpers
 
@@ -362,6 +426,51 @@ class LLMRouter:
         if entry is not None:
             return entry.id
         return target.model_id or target.model
+
+    def _target_is_local(self, target: RouteTarget) -> bool:
+        """True for the local (Ollama) provider path; False for hosted API."""
+        entry = self._model_entry(target)
+        provider = entry.provider if entry is not None else target.provider_name.lower()
+        return provider == "ollama"
+
+    def _prepare_byok_request(
+        self, call: LLMCall, target: RouteTarget, *, is_local: bool
+    ) -> LLMRequest:
+        output_cap = byok_task_max_output_tokens(call.kind)
+        max_output = max(1, min(call.request.max_output_tokens, output_cap))
+        return replace(
+            call.request,
+            model=target.model,
+            max_output_tokens=max_output,
+            timeout_s=effective_timeout_s(call.request.timeout_s, is_local=is_local),
+        )
+
+    def _prepare_platform_request(self, call: LLMCall, target: RouteTarget) -> LLMRequest:
+        policy = self.budget.policy
+        output_cap = min(platform_task_max_output_tokens(call.kind), policy.max_output_tokens)
+        max_output = max(1, min(call.request.max_output_tokens, output_cap))
+        return replace(
+            call.request,
+            model=target.model,
+            max_output_tokens=max_output,
+            timeout_s=effective_timeout_s(
+                call.request.timeout_s, is_local=False, api_default_s=PLATFORM_TIMEOUT_S
+            ),
+        )
+
+    async def _acquire_byok_slot(self, *, is_local: bool) -> None:
+        bucket = "local" if is_local else "api"
+        sem = self._byok_local_sem if is_local else self._byok_api_sem
+        await sem.acquire()
+        self._byok_inflight[bucket] += 1
+        observed = self.max_observed_byok_inflight[bucket]
+        self.max_observed_byok_inflight[bucket] = max(observed, self._byok_inflight[bucket])
+
+    def _release_byok_slot(self, *, is_local: bool) -> None:
+        bucket = "local" if is_local else "api"
+        self._byok_inflight[bucket] = max(0, self._byok_inflight[bucket] - 1)
+        sem = self._byok_local_sem if is_local else self._byok_api_sem
+        sem.release()
 
     # -------------------------------------------------------------- public
 
@@ -390,38 +499,43 @@ class LLMRouter:
         last_error: LLMError | None = None
         prior_retries = 0
         for target, is_fallback in targets:
-            entry = self._model_entry(target)
-            model_id = self._model_id(target)
-            provider_name = target.provider_name
-            request = replace(call.request, model=target.model)
-            estimated_input = estimate_prompt_tokens(request)
-            estimated_cost = estimate_cost_micro_usd(
-                entry,
-                input_tokens=estimated_input,
-                max_output_tokens=max(1, request.max_output_tokens),
-            )
-            self.budget.check_byok(
-                org_id=caller.org_id,
-                estimated_cost_micro_usd=estimated_cost,
-                monthly_cap_micro_usd=call.monthly_cap_micro_usd,
-                per_request_ceiling_micro_usd=self.per_request_ceiling_micro_usd,
-                now=self._utc_now(),
-            )
+            is_local = self._target_is_local(target)
+            await self._acquire_byok_slot(is_local=is_local)
             try:
-                result = await self._attempt_byok_target(
-                    call,
-                    target,
-                    request=request,
-                    entry=entry,
-                    model_id=model_id,
-                    provider_name=provider_name,
-                    is_fallback=is_fallback,
+                entry = self._model_entry(target)
+                model_id = self._model_id(target)
+                provider_name = target.provider_name
+                request = self._prepare_byok_request(call, target, is_local=is_local)
+                estimated_input = estimate_prompt_tokens(request)
+                estimated_cost = estimate_cost_micro_usd(
+                    entry,
+                    input_tokens=estimated_input,
+                    max_output_tokens=max(1, request.max_output_tokens),
                 )
-            except _RouteFailed as failed:
-                last_error = failed.error
-                prior_retries += failed.retries
-                continue
-            return replace(result, retry_count=result.retry_count + prior_retries)
+                self.budget.check_byok(
+                    org_id=caller.org_id,
+                    estimated_cost_micro_usd=estimated_cost,
+                    monthly_cap_micro_usd=call.monthly_cap_micro_usd,
+                    per_request_ceiling_micro_usd=self.per_request_ceiling_micro_usd,
+                    now=self._utc_now(),
+                )
+                try:
+                    result = await self._attempt_byok_target(
+                        call,
+                        target,
+                        request=request,
+                        entry=entry,
+                        model_id=model_id,
+                        provider_name=provider_name,
+                        is_fallback=is_fallback,
+                    )
+                except _RouteFailed as failed:
+                    last_error = failed.error
+                    prior_retries += failed.retries
+                    continue
+                return replace(result, retry_count=result.retry_count + prior_retries)
+            finally:
+                self._release_byok_slot(is_local=is_local)
 
         if last_error is None:
             raise LLMError("no_route", f"no target available for task {call.kind!r}")
@@ -531,9 +645,8 @@ class LLMRouter:
         target = self.platform_route
         provider_name = target.provider_name
         model_id = self._model_id(target)
-        policy = self.budget.policy
-        effective_max = max(1, min(call.request.max_output_tokens, policy.max_output_tokens))
-        request = replace(call.request, model=target.model, max_output_tokens=effective_max)
+        request = self._prepare_platform_request(call, target)
+        effective_max = request.max_output_tokens
         estimated_input = estimate_prompt_tokens(request)
         breaker_key: BreakerKey = (provider_name, "platform")
         retries = 0

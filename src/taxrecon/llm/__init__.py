@@ -32,6 +32,9 @@ from taxrecon.llm.redact import (
     register_secret,
 )
 from taxrecon.llm.router import (
+    BYOK_API_TIMEOUT_S,
+    BYOK_LOCAL_TIMEOUT_S,
+    PLATFORM_TIMEOUT_S,
     Caller,
     CircuitBreaker,
     LLMCall,
@@ -41,9 +44,15 @@ from taxrecon.llm.router import (
     Route,
     RoutedResponse,
     RouteTarget,
+    byok_task_max_output_tokens,
+    effective_timeout_s,
+    platform_task_max_output_tokens,
 )
 
 __all__ = [
+    "BYOK_API_TIMEOUT_S",
+    "BYOK_LOCAL_TIMEOUT_S",
+    "PLATFORM_TIMEOUT_S",
     "BudgetStore",
     "Caller",
     "ChatMessage",
@@ -66,11 +75,14 @@ __all__ = [
     "RouteTarget",
     "RoutedResponse",
     "SecretRedactor",
+    "byok_task_max_output_tokens",
     "decrypt_secret",
+    "effective_timeout_s",
     "encrypt_secret",
     "encrypt_with_hint",
     "generate_secret_key",
     "key_hint",
+    "platform_task_max_output_tokens",
     "redact",
     "redact_error",
     "redact_headers",
