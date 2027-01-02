@@ -104,8 +104,12 @@ pre-pass without a model call whenever the evidence proves a cause; everything e
 goes to the model through the organisation's configured provider (BYOK, or the
 operator-funded platform key when enabled) with schema-validated, citation-checked
 output — parked `failed` with the provider's error code, never a guessed label,
-never a wiped human override. No model is currently `supported` (see the gate bars
-above), so the hosted launch records engine-only with precomputed diagnoses.
+never a wiped human override. Every diagnosis also carries a decision card (P4-05):
+deterministic §8.3 recommendation, deadlines, section 50(3) interest from the
+utilisation date, citations and the "not tax advice" line — persisted with the
+verdict, computed without any model. No model is currently `supported` (see the
+gate bars above), so the hosted launch records engine-only with precomputed
+diagnoses.
 
 ### Synthetic demo ledger
 
