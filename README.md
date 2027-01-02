@@ -99,6 +99,14 @@ P4-03): **100% exact** on both the train split (84 labels) and the frozen holdou
 (23 labels), bar ≥ 95%; the model gate runs on the train split only. Evidence-visible
 corroboration: `evals/reports/diagnosis_prepass.json`.
 
+The diagnosis agent is wired end to end (P4-04): an exception is diagnosed by the
+pre-pass without a model call whenever the evidence proves a cause; everything else
+goes to the model through the organisation's configured provider (BYOK, or the
+operator-funded platform key when enabled) with schema-validated, citation-checked
+output — parked `failed` with the provider's error code, never a guessed label,
+never a wiped human override. No model is currently `supported` (see the gate bars
+above), so the hosted launch records engine-only with precomputed diagnoses.
+
 ### Synthetic demo ledger
 
 `src/taxrecon/demo/fixtures/` holds 15 register lines and 13 GSTR-2B lines for October 2026
