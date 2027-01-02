@@ -23,6 +23,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    desc,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -342,4 +343,59 @@ class ProviderConfig(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
+class AgentRun(Base):
+    """Append-only trace of one agent model call (plan 05 §5, P2-07).
+
+    ``org_id`` and ``guest_session_id`` are nullable so platform-key guest
+    calls and maintainer gate runs can be traced. ``exception_id`` stays a
+    plain nullable column because the ``exceptions`` table arrives with P4-01;
+    it is indexed with ``org_id`` and ``created_at`` for the trace view.
+    ``prompt_hash`` is the SHA-256 of ``rendered_prompt`` exactly as stored and
+    sent; ``prompt_template``/``prompt_version`` name the versioned file.
+    Rows are append-only: migration triggers reject UPDATE and DELETE.
+    """
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('ok', 'repaired', 'invalid_output', 'failed', 'parked')",
+            name="status",
+        ),
+        CheckConstraint(
+            "input_tokens >= 0 AND output_tokens >= 0 AND cost_micro_usd >= 0 "
+            "AND retry_count >= 0 AND (latency_ms IS NULL OR latency_ms >= 0)",
+            name="non_negative",
+        ),
+        Index(
+            "ix_agent_runs_org_exception_created",
+            "org_id",
+            "exception_id",
+            desc("created_at"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str | None] = mapped_column(ForeignKey("orgs.id"), nullable=True)
+    guest_session_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exception_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    agent: Mapped[str] = mapped_column(Text, nullable=False)
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_template: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_version: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    rendered_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_response: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_micro_usd: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    served_by_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
     )

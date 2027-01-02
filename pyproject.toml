@@ -45,6 +45,7 @@ packages = ["src/taxrecon"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "registry/models.yaml" = "taxrecon/registry/models.yaml"
+"prompts" = "taxrecon/prompts"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

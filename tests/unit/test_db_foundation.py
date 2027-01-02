@@ -18,7 +18,7 @@ from taxrecon.db.engine import (
     make_engine,
     stable_lock_key,
 )
-from taxrecon.db.models import Org, Snapshot
+from taxrecon.db.models import AgentRun, Org, Snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_TABLES = {
@@ -32,6 +32,7 @@ APP_TABLES = {
     "usage_ledger",
     "platform_quota",
     "provider_configs",
+    "agent_runs",
 }
 
 
@@ -69,6 +70,25 @@ def _seed_org_and_snapshot(factory: sessionmaker[Session]) -> None:
                 status="parsed",
             )
         )
+        session.add(
+            AgentRun(
+                id="trace-1",
+                org_id="org-1",
+                agent="diagnosis",
+                provider="groq",
+                model_id="gpt-oss-120b",
+                prompt_template="connection_test",
+                prompt_version="v1",
+                prompt_hash="0" * 64,
+                rendered_prompt="rendered prompt body",
+                status="ok",
+                input_tokens=1,
+                output_tokens=1,
+                cost_micro_usd=0,
+                retry_count=0,
+                served_by_fallback=False,
+            )
+        )
         session.commit()
 
 
@@ -96,6 +116,10 @@ def test_sqlite_migration_upgrade_downgrade_and_pragmas(
             )
         with pytest.raises(DBAPIError), engine.begin() as connection:
             connection.execute(text("DELETE FROM snapshots WHERE id = 'snap-1'"))
+        with pytest.raises(DBAPIError), engine.begin() as connection:
+            connection.execute(text("UPDATE agent_runs SET agent = 'rewritten'"))
+        with pytest.raises(DBAPIError), engine.begin() as connection:
+            connection.execute(text("DELETE FROM agent_runs WHERE id = 'trace-1'"))
     finally:
         engine.dispose()
 
@@ -150,6 +174,10 @@ def test_postgres_migration_upgrade_downgrade_and_append_only() -> None:
             connection.execute(text("UPDATE snapshots SET filename = 'changed.csv'"))
         with pytest.raises(DBAPIError), engine.begin() as connection:
             connection.execute(text("DELETE FROM snapshots"))
+        with pytest.raises(DBAPIError), engine.begin() as connection:
+            connection.execute(text("UPDATE agent_runs SET agent = 'rewritten'"))
+        with pytest.raises(DBAPIError), engine.begin() as connection:
+            connection.execute(text("DELETE FROM agent_runs"))
         with engine.begin() as connection:
             advisory_xact_lock(connection, "p1-01-test-lock")
     finally:

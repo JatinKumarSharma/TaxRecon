@@ -11,9 +11,9 @@ from taxrecon.db.models import Base
 
 # Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
 TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches", "provider_configs"}
-# jobs and usage_ledger are the org-scoped tables whose org_id is nullable
-# (platform jobs; guest/platform-key usage rows).
-ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger"}
+# jobs, usage_ledger and agent_runs are the org-scoped tables whose org_id is
+# nullable (platform jobs; guest/platform-key usage/trace rows).
+ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger", "agent_runs"}
 
 
 def _expression_name(expression: Any) -> str | None:
@@ -92,6 +92,47 @@ def test_provider_configs_table_matches_plan() -> None:
     assert modes and "engine_only" in modes[0]
 
 
+def test_agent_runs_table_matches_plan() -> None:
+    table = Base.metadata.tables["agent_runs"]
+    expected_columns = {
+        "org_id",
+        "guest_session_id",
+        "exception_id",
+        "agent",
+        "provider",
+        "model_id",
+        "prompt_template",
+        "prompt_version",
+        "prompt_hash",
+        "rendered_prompt",
+        "raw_response",
+        "status",
+        "input_tokens",
+        "output_tokens",
+        "cost_micro_usd",
+        "latency_ms",
+        "retry_count",
+        "served_by_fallback",
+        "created_at",
+    }
+    assert expected_columns <= {column.name for column in table.columns}
+    assert table.columns["org_id"].nullable is True
+    assert table.columns["exception_id"].nullable is True
+    assert any(fk.target_fullname == "orgs.id" for fk in table.columns["org_id"].foreign_keys)
+    assert "updated_at" not in table.columns
+    index = next(iter(table.indexes))
+    assert index.name == "ix_agent_runs_org_exception_created"
+    assert _expression_name(index.expressions[0]) == "org_id"
+    assert _expression_name(index.expressions[1]) == "exception_id"
+    assert str(index.expressions[2]) == "created_at DESC"
+    statuses = [
+        str(constraint.sqltext)
+        for constraint in table.constraints
+        if isinstance(constraint, sa.CheckConstraint) and constraint.name == "ck_agent_runs_status"
+    ]
+    assert statuses and "ok" in statuses[0] and "parked" in statuses[0]
+
+
 def test_llm_budget_tables_match_plan() -> None:
     ledger = Base.metadata.tables["usage_ledger"]
     indexes = {index.name: index for index in ledger.indexes}
@@ -129,6 +170,7 @@ def test_foundation_tables_are_registered() -> None:
         "matches",
         "jobs",
         "app_meta",
+        "agent_runs",
     }
     assert expected <= set(Base.metadata.tables)
     assert isinstance(Base.metadata, sa.MetaData)

@@ -17,6 +17,7 @@ maps failures to stable, distinct error codes.
 from __future__ import annotations
 
 import inspect
+import json
 import math
 import time
 import uuid
@@ -30,6 +31,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from taxrecon.agents.prompts import render_prompt
 from taxrecon.api.errors import (
     InvalidBaseUrlError,
     InvalidSettingsError,
@@ -788,13 +790,14 @@ class AISettingsService:
         )
         if api_key:
             register_secret(api_key)
+        rendered = render_prompt(
+            "connection_test",
+            {"schema": json.dumps(_CONNECTION_TEST_SCHEMA, separators=(",", ":"), sort_keys=True)},
+        )
         request = LLMRequest(
             model=target.model,
             messages=[
-                ChatMessage(
-                    role="system",
-                    content="You are TaxRecon. Reply with a JSON object.",
-                ),
+                ChatMessage(role="system", content=rendered.text),
                 ChatMessage(role="user", content='Reply with {"ok": true}.'),
             ],
             json_schema=_CONNECTION_TEST_SCHEMA,

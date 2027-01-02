@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "prompts": [
+    {
+      "agent": "connection_test",
+      "version": "v1",
+      "file": "connection_test/v1.md",
+      "sha256": "214fc839b57929cc9ff80cadaf207b9c1a1ebfa929972c509dea6a04e3c38143",
+      "variables": [
+        "schema"
+      ]
+    }
+  ]
+}

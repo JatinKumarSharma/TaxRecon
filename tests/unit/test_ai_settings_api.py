@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from taxrecon.agents.prompts import render_prompt
 from taxrecon.api.deps import Principal, get_current_principal
 from taxrecon.config import Settings
 from taxrecon.db.engine import create_session_factory, make_engine
@@ -27,7 +28,11 @@ from taxrecon.llm.base import LLMError, LLMProvider, LLMRequest, LLMResponse, Pr
 from taxrecon.llm.crypto import decrypt_secret, generate_secret_key
 from taxrecon.llm.registry import ModelRegistry, get_registry
 from taxrecon.main import create_app
-from taxrecon.services.ai_settings import AdapterTarget, AISettingsService
+from taxrecon.services.ai_settings import (
+    _CONNECTION_TEST_SCHEMA,
+    AdapterTarget,
+    AISettingsService,
+)
 from taxrecon.services.snapshots import DEFAULT_ORG_ID
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -664,6 +669,14 @@ def test_owner_tests_connection_success_and_overrides(self_host: Env) -> None:
     assert request.schema_name == "connection_test"
     assert request.json_schema is not None
     assert request.json_schema["required"] == ["ok"]
+    system_message = request.messages[0]
+    assert system_message.role == "system"
+    expected_prompt = render_prompt(
+        "connection_test",
+        {"schema": json.dumps(_CONNECTION_TEST_SCHEMA, separators=(",", ":"), sort_keys=True)},
+    )
+    assert system_message.content == expected_prompt.text
+    assert "{{schema}}" not in system_message.content
 
     # An override tests a different key/model without changing what is stored.
     override_key = "gsk_override_test_key_01cd"
