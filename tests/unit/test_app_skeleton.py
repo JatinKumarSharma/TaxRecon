@@ -107,6 +107,10 @@ def test_db_backed_routes_registered_outside_vercel() -> None:
     paths = set(create_app().openapi()["paths"])
     assert "/api/v1/snapshots" in paths
     assert "/api/v1/runs" in paths
+    assert "/api/v1/settings/ai" in paths
+    assert "/api/v1/settings/ai/key" in paths
+    assert "/api/v1/settings/ai/test" in paths
+    assert "/api/v1/settings/ai/models" in paths
     assert "/api/v1/demo/run" in paths
 
 
@@ -115,5 +119,6 @@ def test_db_backed_routes_absent_on_vercel(monkeypatch: pytest.MonkeyPatch) -> N
     paths = set(create_app().openapi()["paths"])
     assert "/api/v1/snapshots" not in paths
     assert "/api/v1/runs" not in paths
+    assert "/api/v1/settings/ai" not in paths
     assert "/api/v1/health" in paths
     assert "/api/v1/demo/run" in paths

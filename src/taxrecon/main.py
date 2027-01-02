@@ -18,6 +18,7 @@ from taxrecon.api.errors import (
 )
 from taxrecon.api.middleware import RequestIdMiddleware
 from taxrecon.api.routers import demo, health, reconcile, runs, snapshots
+from taxrecon.api.routers import settings as settings_routes
 from taxrecon.config import get_settings
 from taxrecon.obs.logging import setup_logging
 
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
         # them.
         app.include_router(snapshots.router, prefix="/api/v1", tags=["snapshots"])
         app.include_router(runs.router, prefix="/api/v1", tags=["runs"])
+        app.include_router(settings_routes.router, prefix="/api/v1", tags=["settings"])
     app.include_router(demo.router, prefix="/api/v1", tags=["demo"])
     return app
 

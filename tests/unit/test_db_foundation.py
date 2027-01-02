@@ -31,6 +31,7 @@ APP_TABLES = {
     "app_meta",
     "usage_ledger",
     "platform_quota",
+    "provider_configs",
 }
 
 

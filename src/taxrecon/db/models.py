@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -18,6 +19,7 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     MetaData,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -300,4 +302,44 @@ class PlatformQuota(Base):
     pending_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class ProviderConfig(Base):
+    """An organisation's active and fallback model configuration (P2-06).
+
+    ``is_fallback`` distinguishes the optional second provider from the active
+    one; ``api_key_enc`` holds the AES-GCM token from :mod:`taxrecon.llm.crypto`
+    and is never returned by the API. ``provider`` is null in ``engine_only``
+    mode; ``monthly_cap_usd`` is stored with six decimal places (``0`` = no cap).
+    """
+
+    __tablename__ = "provider_configs"
+    __table_args__ = (
+        CheckConstraint("mode IN ('api', 'local', 'engine_only')", name="mode"),
+        CheckConstraint("monthly_cap_usd >= 0", name="monthly_cap_non_negative"),
+        UniqueConstraint("org_id", "provider", "is_fallback", name="uq_provider_config"),
+        Index("ix_provider_configs_org_fallback", "org_id", "is_fallback"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    mode: Mapped[str] = mapped_column(Text, nullable=False, default="engine_only")
+    provider: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    base_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    api_key_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_hint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    monthly_cap_usd: Mapped[Decimal] = mapped_column(
+        Numeric(12, 6), nullable=False, default=Decimal("0")
+    )
+    tier: Mapped[str | None] = mapped_column(Text, nullable=True)
+    smoke_status: Mapped[str | None] = mapped_column(Text, nullable=True)
+    smoke_result_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )

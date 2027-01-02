@@ -114,6 +114,23 @@ class Settings(BaseSettings):
         ge=1,
         validation_alias=AliasChoices("LIMIT_LINES_PER_UPLOAD", "TAXRECON_LIMIT_LINES_PER_UPLOAD"),
     )
+    # Local model runtime (self-host only; doc 04 §4). Names follow the
+    # env contract in plan 05 §15.2 without the TAXRECON_ prefix, and the
+    # prefixed form is accepted too.
+    ollama_base_url: str = Field(
+        default="http://127.0.0.1:11434",
+        validation_alias=AliasChoices("OLLAMA_BASE_URL", "TAXRECON_OLLAMA_BASE_URL"),
+    )
+    ollama_allowed_hosts: str = Field(
+        default="",
+        validation_alias=AliasChoices("OLLAMA_ALLOWED_HOSTS", "TAXRECON_OLLAMA_ALLOWED_HOSTS"),
+    )
+    openai_compat_allowlist: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "OPENAI_COMPAT_ALLOWLIST", "TAXRECON_OPENAI_COMPAT_ALLOWLIST"
+        ),
+    )
 
     @property
     def upload_limit_mb(self) -> int:
@@ -141,6 +158,16 @@ class Settings(BaseSettings):
     def max_storage_bytes(self) -> int | None:
         limit_mb = self.storage_limit_mb
         return limit_mb * 1024 * 1024 if limit_mb > 0 else None
+
+    @property
+    def ollama_allowed_hosts_list(self) -> tuple[str, ...]:
+        return tuple(part.strip() for part in self.ollama_allowed_hosts.split(",") if part.strip())
+
+    @property
+    def openai_compat_allowlist_list(self) -> tuple[str, ...]:
+        return tuple(
+            part.strip() for part in self.openai_compat_allowlist.split(",") if part.strip()
+        )
 
 
 @lru_cache(maxsize=1)

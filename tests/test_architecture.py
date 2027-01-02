@@ -10,7 +10,7 @@ from sqlalchemy.sql.elements import UnaryExpression
 from taxrecon.db.models import Base
 
 # Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
-TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches"}
+TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches", "provider_configs"}
 # jobs and usage_ledger are the org-scoped tables whose org_id is nullable
 # (platform jobs; guest/platform-key usage rows).
 ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger"}
@@ -58,6 +58,38 @@ def test_jobs_queue_indexes_match_plan() -> None:
     assert [_expression_name(expr) for expr in index.expressions] == ["status", "run_after"]
     unique = next(c for c in table.constraints if isinstance(c, sa.UniqueConstraint))
     assert [column.name for column in unique.columns] == ["org_id", "run_key"]
+
+
+def test_provider_configs_table_matches_plan() -> None:
+    table = Base.metadata.tables["provider_configs"]
+    expected_columns = {
+        "org_id",
+        "mode",
+        "provider",
+        "model_id",
+        "base_url",
+        "api_key_enc",
+        "key_hint",
+        "is_fallback",
+        "monthly_cap_usd",
+        "tier",
+        "smoke_status",
+        "smoke_result_json",
+    }
+    assert expected_columns <= {column.name for column in table.columns}
+    unique = {
+        tuple(column.name for column in constraint.columns)
+        for constraint in table.constraints
+        if isinstance(constraint, sa.UniqueConstraint)
+    }
+    assert ("org_id", "provider", "is_fallback") in unique
+    modes = [
+        str(constraint.sqltext)
+        for constraint in table.constraints
+        if isinstance(constraint, sa.CheckConstraint)
+        and constraint.name == "ck_provider_configs_mode"
+    ]
+    assert modes and "engine_only" in modes[0]
 
 
 def test_llm_budget_tables_match_plan() -> None:
