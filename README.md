@@ -69,6 +69,11 @@ re-labelled gold-v2 since 2027-01-01
 - Gate thresholds: auto false matches = 0, assisted precision ≥ 0.995, recall ≥ 0.97,
   per-slice recall floor 0.80 (slices with ≥ 3 expected pairs) — **PASS** (runs in CI on every push,
   `.github/workflows/ci.yml`)
+- Both free Groq candidates were gate-measured on the diagnosis gold on 2027-01-02 and fell below
+  the bars (`gpt-oss-120b`: schema_valid 1.0 / accuracy 0.625 / abstain 0.3; `gpt-oss-20b`:
+  0.9125 / 0.5 / 0.1; reports committed under `evals/reports/models/`), so the hosted launch records
+  **engine-only + precomputed demo diagnoses** — no platform model is currently `supported`
+  (registry: both candidates `compatible_warning`, see `registry/models.yaml`)
 - Comparison with the naive key-normalised Excel baseline
   ([`evals/reports/baseline-comparison.json`](evals/reports/baseline-comparison.json)): baseline **88/115**
   pairs matched (recall 0.77), precision 0.86, **14 false matches** — the engine's T1/T2 machinery and
