@@ -22,6 +22,7 @@ sources:
       doc_type: [vouchertype, type]
       is_rcm: [rcm, reversecharge]
       party_name: [partyname, party]
+      item_description: [itemdescription, description, narration, particulars]
   zoho:
     label: "Zoho Books"
     columns:
@@ -37,6 +38,7 @@ sources:
       doc_type: [documenttype, invoicetype]
       is_rcm: [reversechargeapplicable]
       party_name: [vendorname, suppliername]
+      item_description: [itemdescription, description, itemdetails]
   busy:
     label: "Busy Accounting"
     columns:
@@ -52,6 +54,7 @@ sources:
       doc_type: [vouchertype, type]
       is_rcm: [rcm, reversecharge]
       party_name: [partyname, ledgername, party]
+      item_description: [itemdescription, description, particulars, narration]
   generic:
     label: "Generic purchase register"
     columns:
@@ -91,4 +94,12 @@ sources:
         - supplier
         - name
         - ledgername
+      item_description:
+        - itemdescription
+        - description
+        - narration
+        - particulars
+        - goodsdesc
+        - materialdesc
+        - servicedesc
 required: [gstin, invoice_no, invoice_date, taxable_value, total]

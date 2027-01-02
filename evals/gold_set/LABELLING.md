@@ -75,8 +75,8 @@ are made against them.
 
 ## gold-v2 (2027-01-01, task P1-09 follow-up / P0-06 Slice A)
 
-`gold-v2.jsonl` is the unified gold set: **247 synthetic cases — 226 train
-(146 match + 80 diagnosis), 21 holdout**. One JSON object per line; `kind` distinguishes
+`gold-v2.jsonl` is the unified gold set: **269 synthetic cases — 226 train
+(146 match + 80 diagnosis), 43 holdout (21 match + 22 diagnosis)**. One JSON object per line; `kind` distinguishes
 `match` from `diagnosis` cases (`diagnosis` added with P0-06 Slice B, see the
 gold-v2 diagnosis section below). `split` is `train` (what the gate evaluates)
 or `holdout` (frozen; see the holdout policy below). `slices` tags every
@@ -159,15 +159,16 @@ Labelling rules (v2, in addition to the v0 rules above):
     supplier names, if any, are invented. No real GSTIN, PAN, invoice number
     or supplier name may appear in any fixture or gold case; a real-looking
     identifier is a release blocker.
-13. **Holdout policy.** 21 cases are the frozen holdout (selected by name in
-    `evals/gold_set/make_gold_v2.py`). The CI gate and `run_engine_eval.py`
+13. **Holdout policy.** 43 cases are holdout (selected by name in
+    `evals/gold_set/make_gold_v2.py`): 21 match (frozen 2027-01-01) and 22
+    diagnosis (frozen 2027-01-02). The CI gate and `run_engine_eval.py`
     evaluate the train split only; the holdout is never read by the gate,
     never used to tune the engine or the thresholds, and is not re-labelled
     without an owner decision. The train split is 146 match cases with 115
-    expected pairs, plus 80 diagnosis cases added with Slice B. A separate
-    diagnosis holdout of ~22 new cases (2 per cause + 2
-    `insufficient_evidence`) is planned to be added when P4-03 starts — new
-    cases, never carved from the existing diagnosis train cases.
+    expected pairs, plus 80 diagnosis cases added with Slice B. The 22-case
+    diagnosis holdout (`diag_holdout_*`: 2 per cause + 2
+    `insufficient_evidence`, new cases, never carved from the train cases)
+    was added with P4-03 on 2027-01-02 and is frozen.
 14. **Per-slice metrics on every label change.** `run_engine_eval.py`
     reports per-slice recall (and wrong-pair counts) alongside the headline
     numbers in `evals/reports/latest.json` on every run. Any change to
@@ -192,20 +193,19 @@ gated slices at 1.0**, and the frozen holdout passes identically when
 spot-checked (never used for tuning). Generation is deterministic and
 byte-stable via `evals/gold_set/make_gold_v2.py`.
 
-## gold-v2 diagnosis cases (P0-06 Slice B, 2027-01-01)
+## gold-v2 diagnosis cases (P0-06 Slice B, 2027-01-01; holdout added P4-03, 2027-01-02)
 
-`gold-v2.jsonl` now also carries **80 diagnosis-kind cases**: **7 per cause
-across the ten causes + 10 `insufficient_evidence`**. 247 synthetic cases in
-total (167 match + 80 diagnosis). All diagnosis cases are
-`split: "train"` — the frozen 21-case holdout stays match-only (rule 13); a
-separate diagnosis holdout of ~22 new cases (2 per cause + 2
-`insufficient_evidence`) is planned to be added when P4-03 starts, never
-carved from these train cases. Each
+`gold-v2.jsonl` now also carries **102 diagnosis-kind cases**: **80 train**
+(7 per cause across the ten causes + 10 `insufficient_evidence`) and **22
+holdout** (2 per cause + 2 `insufficient_evidence`, added 2027-01-02 with
+P4-03 — new cases, never carved from train; frozen). 269 synthetic cases in
+total (167 match + 102 diagnosis). The match holdout stays match-only (rule 13). Each
 diagnosis case is tagged `slices: ["diagnosis", "<cause>"]`, carries
 `expected_pairs: []` and per-line `labels`, and is ignored by the match eval
-and the CI gate. The diagnosis layer is not built; these cases carry labels
-only until P4-03 defines the diagnosis eval (train-split, same discipline as
-the match gate).
+and the CI engine-eval gate. The diagnosis eval (`evals/run_diagnosis_prepass.py`,
+P4-03) gates the deterministic pre-pass at ≥ 95% exact on both the train
+split and the diagnosis holdout (measured 2027-01-02: 84/84 and 23/23 exact);
+CI runs it on every push alongside the match gate.
 
 Two optional evidence fields (schema-permitted; ignored elsewhere):
 
@@ -247,9 +247,10 @@ fixture evidence itself; anything else is `insufficient_evidence`):
     obligation) are not modelled yet and will be added with the P4
     eligibility layer. Precedence rule 4.
 19. `sec_16_4_expired` — the case `as_of_date` is after the 16(4) cutoff for
-    `invoice_date` (30 November following the FY end). The earlier GSTR-9
-    annual-return filing cutoff is not modelled via `as_of_date` yet (to be
-    confirmed in P4-05). Wins over `tax_head_mismatch` when both are visible
+    `invoice_date`: the first 30 November after the FY end of the invoice,
+    i.e. 30 November of the calendar year the FY ends in (FY 2026-27 →
+    FY ends 2027-03-31 → cutoff 2027-11-30; plan 05 §8.1; the parameter itself
+    is pending P4-05 verification). Wins over `tax_head_mismatch` when both are visible
     (precedence rule 5).
 20. `pos_or_branch_mismatch` — same PAN, different state GSTIN, and a
     tax-head swap (IGST ↔ CGST+SGST/UTGST) consistent with the
@@ -269,10 +270,13 @@ fixture evidence itself; anything else is `insufficient_evidence`):
     credit/debit note counterpart on the other side; the orphan CN/DN line
     is labelled, never the original invoice. Beats `timing_not_filed`
     (precedence rule 9).
-24. `timing_not_filed` — register-only invoice and the supplier (GSTIN) is
-    wholly absent from this period's 2B. A single missing invoice of a
-    supplier that filed other invoices this period is
-    `insufficient_evidence`, not timing. Precedence rule 10.
+24. `timing_not_filed` — register-only invoice and the supplier is wholly
+    absent from this period's 2B. Supplier presence is judged at the **PAN
+    level** (a filing under the same PAN for a different state GSTIN is the
+    same legal supplier present — the branch-registration scenario of rule 20),
+    consistent with the gold fixtures; a same-PAN other-state filing makes the
+    case `insufficient_evidence`, never timing. A single missing invoice of a
+    filed supplier is `insufficient_evidence`, not timing. Precedence rule 10.
 
 Label convention: labels mark the line(s) the exception applies to —
 normally the register line (the buyer's claim), except duplicates (the

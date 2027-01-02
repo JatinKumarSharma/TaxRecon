@@ -1,0 +1,138 @@
+{
+  "gold_set_version": "gold-v2",
+  "gold_set_sha256": "bb9d531847fefedeec05db492a1e64e67f8cab7af137f1170abba01d65e39194",
+  "engine_version": "0.2.0",
+  "date": "2027-01-02",
+  "bars": {
+    "deterministic_exact_min": 0.95
+  },
+  "train": {
+    "labels": 84,
+    "exact": 84,
+    "exact_rate": 1.0,
+    "needs_model": 0,
+    "per_cause": {
+      "credit_note_unpaired": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "duplicate": {
+        "labels": 8,
+        "exact": 8,
+        "exact_rate": 1.0
+      },
+      "insufficient_evidence": {
+        "labels": 12,
+        "exact": 12,
+        "exact_rate": 1.0
+      },
+      "invalid_gstin": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "pos_or_branch_mismatch": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "rcm": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "sec_16_4_expired": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "sec_17_5_blocked": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "tax_head_mismatch": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      },
+      "timing_not_filed": {
+        "labels": 8,
+        "exact": 8,
+        "exact_rate": 1.0
+      },
+      "value_or_rate_variance": {
+        "labels": 7,
+        "exact": 7,
+        "exact_rate": 1.0
+      }
+    },
+    "mismatches": []
+  },
+  "holdout": {
+    "labels": 23,
+    "exact": 23,
+    "exact_rate": 1.0,
+    "needs_model": 0,
+    "per_cause": {
+      "credit_note_unpaired": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "duplicate": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "insufficient_evidence": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "invalid_gstin": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "pos_or_branch_mismatch": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "rcm": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "sec_16_4_expired": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "sec_17_5_blocked": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "tax_head_mismatch": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      },
+      "timing_not_filed": {
+        "labels": 3,
+        "exact": 3,
+        "exact_rate": 1.0
+      },
+      "value_or_rate_variance": {
+        "labels": 2,
+        "exact": 2,
+        "exact_rate": 1.0
+      }
+    },
+    "mismatches": []
+  },
+  "meets_bar": true
+}

@@ -310,6 +310,7 @@ def parse_register_rows(
             "total": _cell_str(cell("total")),
             "doc_type": raw_type,
             "rcm": _cell_str(cell("is_rcm")),
+            "item_description": _cell_str(cell("item_description")),
         }
         line = build_line(
             side="register",

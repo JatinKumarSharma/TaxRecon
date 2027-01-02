@@ -60,7 +60,7 @@ committed report [`evals/reports/engine-spike.json`](evals/reports/engine-spike.
 re-labelled gold-v2 since 2027-01-01
 ([`evals/reports/latest.json`](evals/reports/latest.json), task P1-09):
 
-- **247** synthetic gold cases — **226 train (146 match + 80 diagnosis) + 21 frozen holdout**
+- **269** synthetic gold cases — **226 train (146 match + 80 diagnosis) + 21 frozen match-holdout + 22 frozen diagnosis-holdout**
   (`evals/gold_set/gold-v2.jsonl`, deterministic, byte-stable, `evals/gold_set/make_gold_v2.py`); the gate
   evaluates the **train** split's match cases only and the holdout is never used to tune the engine
 - The train split carries **115** expected register ↔ GSTR-2B pairs
@@ -86,11 +86,13 @@ The spike report remains as the historical record of the original 50-case set:
 
 This is an execution-contract check on synthetic gold sets for the T0–T3 matcher. It does
 not measure tax correctness, real-client accuracy, question quality, or production latency.
-The gold set includes **80 diagnosis cases** (7 per cause across the ten causes + 10
-`insufficient_evidence`, labelled per the evidence rules in
-[`evals/gold_set/LABELLING.md`](evals/gold_set/LABELLING.md)) added with P0-06 Slice B.
-They carry labels only — the diagnosis layer is not built, so nothing is evaluated against
-them yet.
+The gold set includes **102 diagnosis cases** (80 train: 7 per cause across the ten causes
++ 10 `insufficient_evidence`, labelled per the evidence rules in
+[`evals/gold_set/LABELLING.md`](evals/gold_set/LABELLING.md), plus a frozen 22-case holdout).
+The deterministic diagnosis pre-pass gates them in CI (`evals/run_diagnosis_prepass.py`,
+P4-03): **100% exact** on both the train split (84 labels) and the frozen holdout
+(23 labels), bar ≥ 95%; the model gate runs on the train split only. Evidence-visible
+corroboration: `evals/reports/diagnosis_prepass.json`.
 
 ### Synthetic demo ledger
 
@@ -129,6 +131,7 @@ python -m mypy
 PYTHONPATH=src python -m pytest tests -q
 python evals/validate_gold.py
 PYTHONPATH=src python -m evals.run_engine_eval --gate
+PYTHONPATH=src python -m evals.run_diagnosis_prepass --gate
 node scripts/check_docs.mjs
 
 cd frontend && npm run lint && npm run typecheck && npm run build

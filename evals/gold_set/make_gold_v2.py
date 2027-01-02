@@ -184,6 +184,7 @@ def bad_check_digit(g: str) -> str:
 
 S1_INVALID = bad_check_digit(S1)
 S2_INVALID = bad_check_digit(S2)
+S3_INVALID = bad_check_digit(S3)
 
 
 def _line(
@@ -1391,6 +1392,424 @@ def diagnosis_cases() -> list[dict]:
     return cases
 
 
+def diagnosis_holdout_cases() -> list[dict]:
+    """P4-03: the frozen diagnosis holdout (22 new cases, never carved from train).
+
+    2 per cause + 2 `insufficient_evidence`, written against LABELLING.md rules
+    15–24 with new suppliers/dates/doc types/head modes. Added 2027-01-02 and
+    frozen: never used to tune the engine, the pre-pass or the thresholds.
+    """
+
+    def D(
+        name: str,
+        cause: str,
+        register: list[dict],
+        gstr2b: list[dict],
+        labels: list[dict],
+        as_of_date: str | None = None,
+    ) -> dict:
+        case = {
+            "name": name,
+            "kind": "diagnosis",
+            "split": "holdout",
+            "slices": ["diagnosis", cause],
+            "register": register,
+            "gstr2b": gstr2b,
+            "expected_pairs": [],
+            "labels": labels,
+        }
+        if as_of_date is not None:
+            case["as_of_date"] = as_of_date
+        return case
+
+    def lab(line: str, cause: str) -> dict:
+        return {"line": line, "cause": cause}
+
+    def desc(row: dict, text: str) -> dict:
+        row["item_description"] = text
+        return row
+
+    def rcm(row: dict) -> dict:
+        row["is_rcm"] = True
+        return row
+
+    cases: list[dict] = []
+
+    # ---- duplicate (2): same-side chains within +/- Rs 1 (inclusive)
+    cases.append(
+        D(
+            "diag_holdout_duplicate_2b_paise_exact_rupee",
+            "duplicate",
+            [_line("r1", S2, "INV-HDUP-1", "2026-07-04", 100000, {"igst": 18000})],
+            [
+                _line("b1", S2, "INV-HDUP-1", "2026-07-04", 100000, {"igst": 18000}),
+                _line("b2", S2, "INV-HDUP-1", "2026-07-04", 100100, {"igst": 18000}),
+            ],
+            [lab("b2", "duplicate")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_duplicate_register_intra_vs_igst",
+            "duplicate",
+            [
+                _line("r1", S4, "INV-HDUP-2", "2026-07-04", 75000, {"igst": 13500}),
+                _line("r2", S4, "INV-HDUP-2", "2026-07-04", 75050, {"cgst": 6754, "sgst": 6754}),
+            ],
+            [_line("b1", S4, "INV-HDUP-2", "2026-07-04", 75000, {"igst": 13500})],
+            [lab("r2", "duplicate")],
+        )
+    )
+
+    # ---- invalid_gstin (2): check digit fails (precedence over credit_note_unpaired)
+    cases.append(
+        D(
+            "diag_holdout_invalid_gstin_2b_credit_note",
+            "invalid_gstin",
+            [_line("r1", S2, "INV-HIG-1", "2026-07-06", 60000, {"igst": 10800})],
+            [
+                _line(
+                    "b1",
+                    S2_INVALID,
+                    "CN-HIG-1",
+                    "2026-07-06",
+                    60000,
+                    {"igst": 10800},
+                    doc_type="credit_note",
+                ),
+            ],
+            [lab("b1", "invalid_gstin")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_invalid_gstin_register_s3",
+            "invalid_gstin",
+            [_line("r1", S3_INVALID, "INV-HIG-2", "2026-07-06", 70000, {"igst": 12600})],
+            [_line("b1", S3, "INV-HIG-2", "2026-07-06", 70000, {"igst": 12600})],
+            [lab("r1", "invalid_gstin")],
+        )
+    )
+
+    # ---- rcm (2): reverse-charge lines, excluded from regular ITC claiming
+    cases.append(
+        D(
+            "diag_holdout_rcm_register_intra_cess",
+            "rcm",
+            [
+                rcm(
+                    _line(
+                        "r1",
+                        S5,
+                        "INV-HRCM-1",
+                        "2026-07-07",
+                        110000,
+                        {"cgst": 9900, "sgst": 9900, "cess": 800},
+                    )
+                )
+            ],
+            [
+                _line(
+                    "b1",
+                    S5,
+                    "INV-HRCM-1",
+                    "2026-07-07",
+                    110000,
+                    {"cgst": 9900, "sgst": 9900, "cess": 800},
+                ),
+            ],
+            [lab("r1", "rcm")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_rcm_debit_note_s1",
+            "rcm",
+            [
+                rcm(
+                    _line(
+                        "r1",
+                        S1,
+                        "DN-HRCM-2",
+                        "2026-07-07",
+                        50000,
+                        {"igst": 9000},
+                        doc_type="debit_note",
+                    )
+                )
+            ],
+            [
+                _line(
+                    "b1",
+                    S1,
+                    "DN-HRCM-2",
+                    "2026-07-07",
+                    50000,
+                    {"igst": 9000},
+                    doc_type="debit_note",
+                ),
+            ],
+            [lab("r1", "rcm")],
+        )
+    )
+
+    # ---- sec_17_5_blocked (2): keyword evidence in item_description
+    cases.append(
+        D(
+            "diag_holdout_blocked_renting_motor_vehicle",
+            "sec_17_5_blocked",
+            [
+                desc(
+                    _line("r1", S2, "INV-HBLK-1", "2026-07-08", 90000, {"igst": 16200}),
+                    "renting of motor vehicles - hire car for site visits",
+                )
+            ],
+            [_line("b1", S2, "INV-HBLK-1", "2026-07-08", 90000, {"igst": 16200})],
+            [lab("r1", "sec_17_5_blocked")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_blocked_beverages",
+            "sec_17_5_blocked",
+            [
+                desc(
+                    _line("r1", S1, "INV-HBLK-2", "2026-07-08", 30000, {"igst": 5400}),
+                    "beverages - office pantry tea and coffee supplies",
+                )
+            ],
+            [_line("b1", S1, "INV-HBLK-2", "2026-07-08", 30000, {"igst": 5400})],
+            [lab("r1", "sec_17_5_blocked")],
+        )
+    )
+
+    # ---- sec_16_4_expired (2): as_of_date after the FY cutoff
+    cases.append(
+        D(
+            "diag_holdout_16_4_fy2425_march_end",
+            "sec_16_4_expired",
+            [
+                _line(
+                    "r1",
+                    S4,
+                    "INV-HEXP-1",
+                    "2025-03-20",
+                    60000,
+                    {"cgst": 5400, "sgst": 5400},
+                )
+            ],
+            [
+                _line(
+                    "b1",
+                    S4,
+                    "INV-HEXP-1",
+                    "2025-03-20",
+                    60000,
+                    {"cgst": 5400, "sgst": 5400},
+                ),
+            ],
+            [lab("r1", "sec_16_4_expired")],
+            as_of_date="2026-05-31",
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_16_4_fy2526_igst",
+            "sec_16_4_expired",
+            [_line("r1", S2, "INV-HEXP-2", "2026-02-11", 70000, {"igst": 12600})],
+            [_line("b1", S2, "INV-HEXP-2", "2026-02-11", 70000, {"igst": 12600})],
+            [lab("r1", "sec_16_4_expired")],
+            as_of_date="2027-01-20",
+        )
+    )
+
+    # ---- pos_or_branch_mismatch (2): same PAN, different state, head swap, same total
+    cases.append(
+        D(
+            "diag_holdout_pos_s4_credit_note",
+            "pos_or_branch_mismatch",
+            [
+                _line(
+                    "r1",
+                    S4,
+                    "CN-HPOS-1",
+                    "2026-07-12",
+                    68000,
+                    {"igst": 12240},
+                    doc_type="credit_note",
+                )
+            ],
+            [
+                _line(
+                    "b1",
+                    S4_TN,
+                    "CN-HPOS-1",
+                    "2026-07-12",
+                    68000,
+                    {"cgst": 6120, "sgst": 6120},
+                    doc_type="credit_note",
+                ),
+            ],
+            [lab("r1", "pos_or_branch_mismatch")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_pos_s3mh_reversed",
+            "pos_or_branch_mismatch",
+            [_line("r1", S3_MH, "INV-HPOS-2", "2026-07-12", 57000, {"igst": 10260})],
+            [_line("b1", S3, "INV-HPOS-2", "2026-07-12", 57000, {"cgst": 5130, "sgst": 5130})],
+            [lab("r1", "pos_or_branch_mismatch")],
+        )
+    )
+
+    # ---- tax_head_mismatch (2): same GSTIN + key + total, heads differ per-head
+    cases.append(
+        D(
+            "diag_holdout_tax_head_cess_added_s3",
+            "tax_head_mismatch",
+            [_line("r1", S3, "INV-HTH-1", "2026-07-13", 100000, {"igst": 18000})],
+            [_line("b1", S3, "INV-HTH-1", "2026-07-13", 100000, {"igst": 17000, "cess": 1000})],
+            [lab("r1", "tax_head_mismatch")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_tax_head_uneven_sgst_s4",
+            "tax_head_mismatch",
+            [_line("r1", S4, "INV-HTH-2", "2026-07-13", 100000, {"cgst": 9000, "sgst": 7000})],
+            [_line("b1", S4, "INV-HTH-2", "2026-07-13", 100000, {"cgst": 8000, "sgst": 8000})],
+            [lab("r1", "tax_head_mismatch")],
+        )
+    )
+
+    # ---- value_or_rate_variance (2): same key + GSTIN, totals differ by more than Rs 1
+    cases.append(
+        D(
+            "diag_holdout_value_var_rate_s2",
+            "value_or_rate_variance",
+            [_line("r1", S2, "INV-HVV-1", "2026-07-14", 60000, {"igst": 10800})],
+            [_line("b1", S2, "INV-HVV-1", "2026-07-14", 60000, {"igst": 14400})],
+            [lab("r1", "value_or_rate_variance")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_value_var_debit_note_s3",
+            "value_or_rate_variance",
+            [
+                _line(
+                    "r1",
+                    S3,
+                    "DN-HVV-2",
+                    "2026-07-14",
+                    40000,
+                    {"igst": 7200},
+                    doc_type="debit_note",
+                )
+            ],
+            [
+                _line(
+                    "b1",
+                    S3,
+                    "DN-HVV-2",
+                    "2026-07-14",
+                    36000,
+                    {"igst": 6480},
+                    doc_type="debit_note",
+                ),
+            ],
+            [lab("r1", "value_or_rate_variance")],
+        )
+    )
+
+    # ---- credit_note_unpaired (2): CN/DN orphan on one side only
+    cases.append(
+        D(
+            "diag_holdout_cn_unpaired_intra_s5",
+            "credit_note_unpaired",
+            [
+                _line(
+                    "r1",
+                    S5,
+                    "CN-HU-1",
+                    "2026-07-16",
+                    50000,
+                    {"cgst": 4500, "sgst": 4500},
+                    doc_type="credit_note",
+                ),
+            ],
+            [_line("b1", S5, "INV-HU-1", "2026-07-16", 50000, {"cgst": 4500, "sgst": 4500})],
+            [lab("r1", "credit_note_unpaired")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_dn_unpaired_2b_s1",
+            "credit_note_unpaired",
+            [_line("r1", S1, "INV-HU-2", "2026-07-17", 75000, {"igst": 13500})],
+            [
+                _line(
+                    "b1",
+                    S1,
+                    "DN-HU-2",
+                    "2026-07-17",
+                    75000,
+                    {"igst": 13500},
+                    doc_type="debit_note",
+                ),
+            ],
+            [lab("b1", "credit_note_unpaired")],
+        )
+    )
+
+    # ---- timing_not_filed (2): register-only invoice and the supplier wholly absent
+    cases.append(
+        D(
+            "diag_holdout_timing_two_invoices_s2",
+            "timing_not_filed",
+            [
+                _line("r1", S2, "INV-HTM-1", "2026-07-17", 60000, {"igst": 10800}),
+                _line("r2", S2, "INV-HTM-2", "2026-07-18", 75000, {"igst": 13500}),
+            ],
+            [_line("b1", S4, "INV-HOTHER-1", "2026-07-18", 60000, {"igst": 10800})],
+            [lab("r1", "timing_not_filed"), lab("r2", "timing_not_filed")],
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_timing_intra_empty_2b_s4",
+            "timing_not_filed",
+            [_line("r1", S4, "INV-HTM-3", "2026-07-19", 90000, {"cgst": 8100, "sgst": 8100})],
+            [],
+            [lab("r1", "timing_not_filed")],
+        )
+    )
+
+    # ---- insufficient_evidence (2): none of the ten causes is established
+    cases.append(
+        D(
+            "diag_holdout_insufficient_16_4_boundary_fy2526",
+            "insufficient_evidence",
+            [_line("r1", S1, "INV-HIE-1", "2025-09-15", 60000, {"igst": 10800})],
+            [_line("b1", S1, "INV-HIE-1", "2025-09-15", 60000, {"igst": 10800})],
+            [lab("r1", "insufficient_evidence")],
+            as_of_date="2026-11-30",
+        )
+    )
+    cases.append(
+        D(
+            "diag_holdout_insufficient_same_pan_consistent",
+            "insufficient_evidence",
+            [_line("r1", S2_MH, "INV-HIE-2", "2026-07-19", 75000, {"cgst": 6750, "sgst": 6750})],
+            [_line("b1", S2, "INV-HIE-2", "2026-07-19", 75000, {"cgst": 6750, "sgst": 6750})],
+            [lab("r1", "insufficient_evidence")],
+        )
+    )
+
+    return cases
+
+
 HOLDOUT = {
     "t0_exact_3",
     "t0_exact_7",
@@ -1497,7 +1916,7 @@ def fill_expected(cases: list[dict]) -> None:
 
 def main() -> None:
     v1_cases = migrate_v1()
-    cases = v1_cases + new_cases() + diagnosis_cases()
+    cases = v1_cases + new_cases() + diagnosis_cases() + diagnosis_holdout_cases()
     fill_expected(cases)
     holdout = sum(1 for c in cases if c["split"] == "holdout")
     OUT.write_text(

@@ -204,7 +204,14 @@ def gold_set_sha256(path: Path | None = None) -> str:
     return hashlib.sha256((path or gold_set_path()).read_bytes()).hexdigest()
 
 
-def load_gold_diagnosis_cases(path: Path | None = None) -> list[Mapping[str, Any]]:
+def load_gold_diagnosis_cases(
+    path: Path | None = None, split: str = "train"
+) -> list[Mapping[str, Any]]:
+    """Diagnosis gold cases for ``split`` (train by default).
+
+    The frozen holdout is never read by the smoke gate or the model gate
+    (LABELLING rule 13); the P4-03 diagnosis holdout is likewise holdout-only.
+    """
     resolved = path or gold_set_path()
     try:
         text = resolved.read_text(encoding="utf-8")
@@ -224,7 +231,11 @@ def load_gold_diagnosis_cases(path: Path | None = None) -> list[Mapping[str, Any
                 "gold_set_invalid",
                 f"{resolved} line {line_number}: {exc}",
             ) from exc
-        if isinstance(case, dict) and case.get("kind") == "diagnosis":
+        if (
+            isinstance(case, dict)
+            and case.get("kind") == "diagnosis"
+            and case.get("split", "train") == split
+        ):
             cases.append(case)
     return cases
 

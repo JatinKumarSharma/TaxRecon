@@ -168,6 +168,10 @@ def line_to_mapping(line: InvoiceLine) -> dict[str, Any]:
         mapping["amendment_of"] = line.amendment_of
     if line.is_duplicate:
         mapping["is_duplicate"] = True
+    raw = line.raw_json if isinstance(line.raw_json, dict) else {}
+    description = raw.get("item_description")
+    if description:
+        mapping["item_description"] = str(description)
     return mapping
 
 

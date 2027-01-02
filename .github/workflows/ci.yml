@@ -45,6 +45,7 @@ jobs:
       - run: uv sync
       - run: uv run python evals/validate_gold.py
       - run: uv run python -m evals.run_engine_eval --gate
+      - run: uv run python -m evals.run_diagnosis_prepass --gate
 
   contract:
     runs-on: ubuntu-latest

@@ -226,24 +226,39 @@ def test_v2_validator_rejects_unknown_cause(tmp_path: Path) -> None:
     assert not ok
 
 
-def test_committed_gold_v2_has_80_diagnosis_cases() -> None:
+def test_committed_gold_v2_has_expected_diagnosis_cases() -> None:
     cases = [
         json.loads(line)
         for line in GOLD_V2.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
     diag = [c for c in cases if c.get("kind") == "diagnosis"]
-    assert len(diag) == 80
-    counts: dict[str, int] = {}
-    for c in diag:
+    train = [c for c in diag if c["split"] == "train"]
+    holdout = [c for c in diag if c["split"] == "holdout"]
+    assert len(train) == 80
+    train_counts: dict[str, int] = {}
+    for c in train:
         cause = c["slices"][1]
-        counts[cause] = counts.get(cause, 0) + 1
-        assert c["labels"][0]["cause"] == cause
-    assert counts["insufficient_evidence"] == 10
-    assert len(counts) == 11
-    assert all(count == 7 for cause, count in counts.items() if cause != "insufficient_evidence")
-    assert all(c["split"] == "train" for c in diag)
-    assert all(c["expected_pairs"] == [] for c in diag)
+        train_counts[cause] = train_counts.get(cause, 0) + 1
+        assert c["labels"]
+        assert all(label["cause"] == cause for label in c["labels"][:1])
+        assert c["expected_pairs"] == []
+    assert train_counts["insufficient_evidence"] == 10
+    assert len(train_counts) == 11
+    train_seven = all(
+        count == 7 for cause, count in train_counts.items() if cause != "insufficient_evidence"
+    )
+    assert train_seven
+    # the frozen diagnosis holdout (P4-03): new cases, never carved from train
+    assert len(holdout) == 22
+    holdout_counts: dict[str, int] = {}
+    for c in holdout:
+        holdout_counts[c["slices"][1]] = holdout_counts.get(c["slices"][1], 0) + 1
+        assert c["expected_pairs"] == []
+        assert c["name"].startswith("diag_holdout_")
+    assert holdout_counts["insufficient_evidence"] == 2
+    assert len(holdout_counts) == 11
+    assert all(count == 2 for cause, count in holdout_counts.items())
 
 
 def test_v2_validator_rejects_unknown_label_line(tmp_path: Path) -> None:
