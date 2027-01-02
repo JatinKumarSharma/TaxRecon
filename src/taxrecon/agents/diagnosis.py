@@ -5,10 +5,10 @@ One exception goes through the pipeline in order:
 1. the deterministic pre-pass (P4-03) — when the evidence proves a cause the
    verdict is stored without a model call and never writes an ``agent_runs``
    row;
-2. otherwise (or when the caller forces re-diagnosis) the exception goes to
-   the model: the versioned prompt (P3-01) renders the deterministic evidence
-   pack (P4-02), the model answers through the router (P2-05) under the
-   organisation's configured provider (BYOK route built from the stored
+2. otherwise (or when an existing diagnosis is being re-run) the exception
+   goes to the model: the versioned prompt (P3-01) renders the deterministic
+   evidence pack (P4-02), the model answers through the router (P2-05) under
+   the organisation's configured provider (BYOK route built from the stored
    ``provider_configs``, or the platform route when the operator enables it),
    the output is re-validated locally, repaired once on a schema-fixable
    failure, and every cited evidence id is checked against the supplied pack
@@ -22,8 +22,8 @@ the timeline notes — never a guessed label, and never a label overwritten
 (a previously stored ``label_source='human'`` is authoritative and is not
 replaced).
 
-Callers (the exceptions API, the demo seeder) pass the organisation's resolved
-route; this module never picks a provider itself.
+Callers (the exceptions API, a future demo seeder) pass the organisation's resolved
+route (the :class:`LLMRouter`) and the agent never picks a provider itself.
 """
 
 from __future__ import annotations
