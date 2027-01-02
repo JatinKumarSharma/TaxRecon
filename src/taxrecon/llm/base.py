@@ -79,12 +79,16 @@ class LLMError(Exception):
         *,
         retryable: bool = False,
         retry_after_s: float | None = None,
+        daily_quota: bool = False,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.retryable = retryable
         self.retry_after_s = retry_after_s
+        # True for a provider daily-quota 429 (e.g. Groq RPD/TPD): retries and
+        # the circuit breaker must stay open until 00:00 UTC.
+        self.daily_quota = daily_quota
 
 
 @runtime_checkable
