@@ -92,6 +92,7 @@ async def _run(adapter: Any, args: argparse.Namespace) -> Any:
             price_in_usd_per_mtok=args.price_in,
             price_out_usd_per_mtok=args.price_out,
             timeout_s=60.0 if args.provider == "ollama" else 30.0,
+            delay_between_cases=args.delay_between_cases,
         )
     finally:
         await _close(adapter)
@@ -126,6 +127,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--provider-name", default="", help="override the provider name in the report"
+    )
+    parser.add_argument(
+        "--delay-between-cases",
+        type=float,
+        default=0.0,
+        help="seconds to wait between gold cases (for quota-limited free plans; "
+        "the Groq free plan sustains roughly one call per 10 seconds)",
     )
     args = parser.parse_args(argv)
     if args.provider == "openai_compat" and args.base_url == "http://127.0.0.1:11434":

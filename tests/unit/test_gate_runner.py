@@ -376,3 +376,20 @@ def test_run_gate_cli_help_exits_zero(capsys: pytest.CaptureFixture[str]) -> Non
     assert raised.value.code == 0
     out = capsys.readouterr().out
     assert "diagnosis gate" in out
+
+
+def test_delay_between_cases_sleeps_between_but_not_after_the_last(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import asyncio as gate_asyncio
+
+    sleeps: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+
+    monkeypatch.setattr(gate_asyncio, "sleep", fake_sleep)
+    _provider, report = _run(_handler(), delay_between_cases=5.0)
+    assert report.meets_bar is True
+    assert len(sleeps) == report.total - 1
+    assert all(seconds == 5.0 for seconds in sleeps)

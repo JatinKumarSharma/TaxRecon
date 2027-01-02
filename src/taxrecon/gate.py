@@ -23,6 +23,7 @@ never prompts, raw responses or keys.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -347,6 +348,7 @@ async def run_gate(
     gold_path: Path | None = None,
     now: datetime | None = None,
     monotonic: Any = time.monotonic,
+    delay_between_cases: float = 0.0,
 ) -> GateReport:
     """Run the full gate; never raises for case-level failures."""
     started_total = monotonic()
@@ -371,7 +373,7 @@ async def run_gate(
     cost_known = price_in_usd_per_mtok is not None and price_out_usd_per_mtok is not None
     latencies: list[int] = []
 
-    for case in cases:
+    for case_index, case in enumerate(cases):
         rendered, evidence_ids, expected = render_gate_case(case, prompt_version=prompt_version)
         gold_cause = str(case["labels"][0].get("cause", ""))
         if expected == "insufficient_evidence":
@@ -476,6 +478,8 @@ async def run_gate(
                 error=error,
             )
         )
+        if delay_between_cases > 0 and case_index < len(cases) - 1:
+            await asyncio.sleep(delay_between_cases)
 
     total = len(results)
     median_latency = float(statistics.median(latencies)) if latencies else 0.0

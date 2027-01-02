@@ -99,6 +99,7 @@ async def _run(adapter: LLMProvider, args: argparse.Namespace, entry: ModelEntry
             price_in_usd_per_mtok=entry.price_in_usd_per_mtok,
             price_out_usd_per_mtok=entry.price_out_usd_per_mtok,
             timeout_s=60.0 if entry.provider == "ollama" else 30.0,
+            delay_between_cases=args.delay_between_cases,
         )
     finally:
         await _close(adapter)
@@ -197,6 +198,13 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", help="write the JSON report to this exact path")
     run.add_argument(
         "--no-write", action="store_true", help="print to stdout without writing a file"
+    )
+    run.add_argument(
+        "--delay-between-cases",
+        type=float,
+        default=0.0,
+        help="seconds to wait between gold cases (for quota-limited free plans; "
+        "the Groq free plan sustains roughly one call per 10 seconds)",
     )
     run.set_defaults(func=_cmd_gate_run)
 
