@@ -28,6 +28,10 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from taxrecon.agents.evidence import (
+    as_of_line,
+    render_evidence_line,
+)
 from taxrecon.agents.prompts import render_prompt
 from taxrecon.agents.schemas import (
     DIAGNOSIS_LABELS,
@@ -35,7 +39,6 @@ from taxrecon.agents.schemas import (
     DiagnosisOutput,
     validate_diagnosis_output,
 )
-from taxrecon.engine.gstin import is_valid
 from taxrecon.llm.base import (
     ChatMessage,
     LLMError,
@@ -267,54 +270,6 @@ def taxonomy_text() -> str:
     return "\n".join(f"- {label}" for label in DIAGNOSIS_LABELS)
 
 
-def _ev_id(side: str, line_id: str) -> str:
-    digest = hashlib.sha256(f"{side}:{line_id}".encode()).hexdigest()
-    return f"EV-{digest[:8]}"
-
-
-def _money(paise: object) -> str:
-    if isinstance(paise, bool):
-        value = int(paise)
-    elif isinstance(paise, int):
-        value = paise
-    elif isinstance(paise, float) or (
-        isinstance(paise, str) and paise.strip().lstrip("-").isdigit()
-    ):
-        value = int(paise)
-    else:
-        value = 0
-    return f"₹{value / 100:,.2f}"
-
-
-def _render_line(side: str, line: Mapping[str, Any]) -> tuple[str, list[str]]:
-    doc = str(line.get("doc_type", "invoice"))
-    gstin = str(line.get("gstin", ""))
-    check = "ok" if is_valid(gstin) else "fail"
-    ev_id = _ev_id(side, str(line.get("line_id", "")))
-    parts = [f"{ev_id} [{side}]"]
-    parts.append(f"doc={doc}")
-    parts.append(f"gstin={gstin}")
-    parts.append(f"check={check}")
-    if line.get("invoice_no"):
-        parts.append(f"invoice_no={line['invoice_no']}")
-    if line.get("invoice_date"):
-        parts.append(f"date={line['invoice_date']}")
-    if line.get("amendment_of"):
-        parts.append(f"amendment_of={line['amendment_of']}")
-    if line.get("is_rcm"):
-        parts.append("is_rcm=true")
-    if line.get("taxable_paise") is not None:
-        parts.append(f"taxable={_money(line.get('taxable_paise'))}")
-    for head in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"):
-        if line.get(head) is not None:
-            parts.append(f"{head.replace('_paise', '')}={_money(line.get(head))}")
-    if line.get("total_paise") is not None:
-        parts.append(f"total={_money(line.get('total_paise'))}")
-    if line.get("item_description"):
-        parts.append(f"item_description={line['item_description']}")
-    return " | ".join(parts), [_ev_id(side, str(line.get("line_id", "")))]
-
-
 def build_evidence_table(case: Mapping[str, Any]) -> tuple[str, list[str], list[str]]:
     """Render the gold case as the evidence table; return (table, ids, targets)."""
     targets = [str(label.get("line")) for label in case.get("labels", [])]
@@ -322,18 +277,17 @@ def build_evidence_table(case: Mapping[str, Any]) -> tuple[str, list[str], list[
     lines: list[str] = []
     for side in ("register", "gstr2b"):
         for line in case.get(side, []):
-            rendered, ids = _render_line(side, line)
-            if any(
+            marker = any(
                 str(label.get("line")) == str(line.get("line_id"))
                 for label in case.get("labels", [])
-            ):
-                rendered += " <- EXCEPTION"
+            )
+            rendered, ids = render_evidence_line(side, line, marker=marker)
             lines.append(rendered)
             evidence_ids.extend(ids)
     if case.get("as_of_date"):
-        as_of = f"EV-{hashlib.sha256(b'case:as_of_date').hexdigest()[:8]}"
-        lines.append(f"{as_of} [case] as_of_date={case['as_of_date']}")
-        evidence_ids.append(as_of)
+        rendered_as_of, ids = as_of_line(case["as_of_date"])
+        lines.append(rendered_as_of)
+        evidence_ids.extend(ids)
     return "\n".join(lines), evidence_ids, targets
 
 
