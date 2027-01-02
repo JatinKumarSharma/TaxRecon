@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -378,3 +380,55 @@ def test_load_registry_file_errors_and_custom_path(tmp_path: Path) -> None:
 
     with pytest.raises(RegistryError, match="cannot read"):
         load_registry(tmp_path / "missing.yaml")
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_validate_registry() -> Any:
+    spec = importlib.util.spec_from_file_location(
+        "validate_registry", str(ROOT / "evals" / "validate_registry.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    assert spec is not None and spec.loader is not None
+    sys.modules["validate_registry"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_validate_registry_script_accepts_the_committed_registry(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = _load_validate_registry()
+    assert module.main([]) == 0
+    out = capsys.readouterr().out
+    assert "REGISTRY OK" in out
+    assert "models" in out
+
+
+def test_validate_registry_script_rejects_supported_without_gate(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bad = tmp_path / "bad-supported.yaml"
+    bad.write_text(
+        yaml.safe_dump(_registry(_entry(tier="supported", verified_on="2027-01-02"))),
+        encoding="utf-8",
+    )
+    module = _load_validate_registry()
+    assert module.main(["--path", str(bad)]) == 1
+    assert "REGISTRY INVALID" in capsys.readouterr().err
+
+
+def test_validate_registry_script_rejects_retired_without_replacement(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bad = tmp_path / "bad-retired.yaml"
+    bad.write_text(
+        yaml.safe_dump(_registry(_entry(status="retired"))),
+        encoding="utf-8",
+    )
+    module = _load_validate_registry()
+    assert module.main(["--path", str(bad)]) == 1
+    assert "REGISTRY INVALID" in capsys.readouterr().err

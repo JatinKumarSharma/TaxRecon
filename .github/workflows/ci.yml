@@ -46,6 +46,18 @@ jobs:
       - run: uv run python evals/validate_gold.py
       - run: uv run python -m evals.run_engine_eval --gate
 
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: uv run python evals/validate_registry.py
+      - run: uv run python evals/validate_gold.py
+      - run: uv run pytest tests/unit/test_llm_registry.py -q
+
   frontend:
     runs-on: ubuntu-latest
     steps:
