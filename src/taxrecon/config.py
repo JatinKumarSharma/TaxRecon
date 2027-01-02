@@ -29,9 +29,70 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("DATABASE_URL", "TAXRECON_DATABASE_URL"),
     )
     # Hosted demo platform-LLM quota switches (ADR-0005); off by default.
-    platform_llm_enabled: bool = False
-    platform_guest_requests_per_day: int = 10
-    platform_exceptions_per_request: int = 2
+    # Env names follow plan 05 A15.2 (no TAXRECON_ prefix) and also accept the
+    # prefixed form.
+    platform_llm_enabled: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("PLATFORM_LLM_ENABLED", "TAXRECON_PLATFORM_LLM_ENABLED"),
+    )
+    platform_llm_provider: str = Field(
+        default="groq",
+        validation_alias=AliasChoices("PLATFORM_LLM_PROVIDER", "TAXRECON_PLATFORM_LLM_PROVIDER"),
+    )
+    platform_llm_model: str = Field(
+        default="gpt-oss-120b",
+        validation_alias=AliasChoices("PLATFORM_LLM_MODEL", "TAXRECON_PLATFORM_LLM_MODEL"),
+    )
+    platform_daily_calls: int = Field(
+        default=60,
+        ge=0,
+        validation_alias=AliasChoices("PLATFORM_DAILY_CALLS", "TAXRECON_PLATFORM_DAILY_CALLS"),
+    )
+    platform_daily_tokens: int = Field(
+        default=180_000,
+        ge=0,
+        validation_alias=AliasChoices("PLATFORM_DAILY_TOKENS", "TAXRECON_PLATFORM_DAILY_TOKENS"),
+    )
+    platform_per_org_monthly: int = Field(
+        default=10,
+        ge=0,
+        validation_alias=AliasChoices(
+            "PLATFORM_PER_ORG_MONTHLY", "TAXRECON_PLATFORM_PER_ORG_MONTHLY"
+        ),
+    )
+    platform_per_guest_daily: int = Field(
+        default=1,
+        ge=0,
+        validation_alias=AliasChoices(
+            "PLATFORM_PER_GUEST_DAILY",
+            "PLATFORM_GUEST_REQUESTS_PER_DAY",
+            "TAXRECON_PLATFORM_PER_GUEST_DAILY",
+        ),
+    )
+    platform_exceptions_per_request: int = Field(
+        default=2,
+        ge=1,
+        validation_alias=AliasChoices(
+            "PLATFORM_EXCEPTIONS_PER_REQUEST", "TAXRECON_PLATFORM_EXCEPTIONS_PER_REQUEST"
+        ),
+    )
+    platform_rpm: int = Field(
+        default=8,
+        ge=1,
+        validation_alias=AliasChoices("PLATFORM_RPM", "TAXRECON_PLATFORM_RPM"),
+    )
+    platform_max_inflight: int = Field(
+        default=3,
+        ge=1,
+        validation_alias=AliasChoices("PLATFORM_MAX_INFLIGHT", "TAXRECON_PLATFORM_MAX_INFLIGHT"),
+    )
+    platform_max_output_tokens: int = Field(
+        default=700,
+        ge=1,
+        validation_alias=AliasChoices(
+            "PLATFORM_MAX_OUTPUT_TOKENS", "TAXRECON_PLATFORM_MAX_OUTPUT_TOKENS"
+        ),
+    )
     # Upload/storage caps (plan 05 §11.4). Unset values follow the edition:
     # hosted 5 MB/upload and 25 MB/org; self-host 50 MB/upload, storage unlimited (0).
     limit_upload_mb: int | None = Field(

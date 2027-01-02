@@ -11,8 +11,9 @@ from taxrecon.db.models import Base
 
 # Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
 TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches"}
-# jobs is the one org-scoped table whose org_id is nullable (platform jobs).
-ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs"}
+# jobs and usage_ledger are the org-scoped tables whose org_id is nullable
+# (platform jobs; guest/platform-key usage rows).
+ORG_SCOPED_TABLES = TENANT_TABLES | {"jobs", "usage_ledger"}
 
 
 def _expression_name(expression: Any) -> str | None:
@@ -57,6 +58,34 @@ def test_jobs_queue_indexes_match_plan() -> None:
     assert [_expression_name(expr) for expr in index.expressions] == ["status", "run_after"]
     unique = next(c for c in table.constraints if isinstance(c, sa.UniqueConstraint))
     assert [column.name for column in unique.columns] == ["org_id", "run_key"]
+
+
+def test_llm_budget_tables_match_plan() -> None:
+    ledger = Base.metadata.tables["usage_ledger"]
+    indexes = {index.name: index for index in ledger.indexes}
+    assert set(indexes) == {
+        "ix_usage_ledger_actor_occurred",
+        "ix_usage_ledger_occurred",
+    }
+    assert [
+        _expression_name(expr) for expr in indexes["ix_usage_ledger_actor_occurred"].expressions
+    ] == [
+        "actor_key",
+        "occurred_at",
+    ]
+    assert [_expression_name(expr) for expr in indexes["ix_usage_ledger_occurred"].expressions] == [
+        "occurred_at",
+    ]
+    quota = Base.metadata.tables["platform_quota"]
+    assert [column.name for column in quota.primary_key.columns] == ["quota_date"]
+    for name in (
+        "calls_reserved",
+        "calls_used",
+        "tokens_reserved",
+        "tokens_used",
+        "updated_at",
+    ):
+        assert name in quota.columns
 
 
 def test_foundation_tables_are_registered() -> None:

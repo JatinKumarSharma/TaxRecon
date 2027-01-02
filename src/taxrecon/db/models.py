@@ -240,3 +240,64 @@ class AppMeta(Base):
 
     key: Mapped[str] = mapped_column(Text, primary_key=True)
     value: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class UsageLedger(Base):
+    """Every model call's tokens and cost (plan 05 A5, P2-05).
+
+    ``cost_micro_usd`` is an exact integer micro-USD amount for BYOK calls and
+    zero for platform-key calls (which are counted in requests and tokens).
+    """
+
+    __tablename__ = "usage_ledger"
+    __table_args__ = (
+        CheckConstraint(
+            "input_tokens >= 0 AND output_tokens >= 0 AND cost_micro_usd >= 0",
+            name="non_negative",
+        ),
+        Index("ix_usage_ledger_actor_occurred", "actor_key", "occurred_at"),
+        Index("ix_usage_ledger_occurred", "occurred_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str | None] = mapped_column(ForeignKey("orgs.id"), nullable=True)
+    guest_session_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    actor_key: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(Text, nullable=False)
+    agent_run_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_micro_usd: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class PlatformQuota(Base):
+    """Per-UTC-day platform-key counters with pending reservations (P2-05).
+
+    Reservations are stored in ``pending_json`` as
+    ``{"id", "actor_key", "reserved_at", "calls", "tokens"}`` entries so a
+    reservation that dies before settlement expires after 10 minutes and is
+    released on the next read, and so per-actor limits count in-flight calls.
+    """
+
+    __tablename__ = "platform_quota"
+    __table_args__ = (
+        CheckConstraint(
+            "calls_reserved >= 0 AND calls_used >= 0 AND tokens_reserved >= 0 AND tokens_used >= 0",
+            name="non_negative",
+        ),
+    )
+
+    quota_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls_reserved: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    calls_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    tokens_reserved: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    tokens_used: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    pending_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )

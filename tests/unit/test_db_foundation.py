@@ -29,6 +29,8 @@ APP_TABLES = {
     "matches",
     "jobs",
     "app_meta",
+    "usage_ledger",
+    "platform_quota",
 }
 
 

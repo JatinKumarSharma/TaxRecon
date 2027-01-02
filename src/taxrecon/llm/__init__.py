@@ -8,6 +8,13 @@ from taxrecon.llm.base import (
     LLMResponse,
     ProviderHealth,
 )
+from taxrecon.llm.budget import (
+    BudgetStore,
+    PlatformQuotaPolicy,
+    PlatformQuotaStatus,
+    PlatformReservation,
+    QuotaExceeded,
+)
 from taxrecon.llm.crypto import (
     CryptoError,
     decrypt_secret,
@@ -24,15 +31,40 @@ from taxrecon.llm.redact import (
     redact_text,
     register_secret,
 )
+from taxrecon.llm.router import (
+    Caller,
+    CircuitBreaker,
+    LLMCall,
+    LLMRouter,
+    PlatformPacer,
+    RetryPolicy,
+    Route,
+    RoutedResponse,
+    RouteTarget,
+)
 
 __all__ = [
+    "BudgetStore",
+    "Caller",
     "ChatMessage",
+    "CircuitBreaker",
     "CryptoError",
+    "LLMCall",
     "LLMError",
     "LLMProvider",
     "LLMRequest",
     "LLMResponse",
+    "LLMRouter",
+    "PlatformPacer",
+    "PlatformQuotaPolicy",
+    "PlatformQuotaStatus",
+    "PlatformReservation",
     "ProviderHealth",
+    "QuotaExceeded",
+    "RetryPolicy",
+    "Route",
+    "RouteTarget",
+    "RoutedResponse",
     "SecretRedactor",
     "decrypt_secret",
     "encrypt_secret",
