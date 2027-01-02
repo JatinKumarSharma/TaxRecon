@@ -1,0 +1,192 @@
+# TaxRecon model registry (doc 03 §5, §10; plan 05 §10.2).
+#
+# Candidates stay `unverified` until the Phase P3 evaluation gate records
+# gate_result and verified_on. The loader computes the tier from the floor
+# (>= 7B total, >= 3B active for MoE, tool calling, structured output,
+# >= 32K context, commercial-use licence) and the gate record, and rejects a
+# registry whose declared tier disagrees.
+#
+# Groq api_model_id values are checked against Groq's live model list in P3-04;
+# GPT-OSS 120B / 20B are the only free-plan chat candidates as of 2026-12-27.
+# Native providers (OpenAI, Anthropic, Google, Mistral, OpenRouter) are added
+# when their adapters exist (P9-02), so the registry never advertises an adapter
+# that is not implemented.
+
+schema_version: 1
+
+models:
+  - id: gpt-oss-120b
+    display_name: GPT-OSS 120B
+    provider: groq
+    api_model_id: openai/gpt-oss-120b
+    ollama_tag: null
+    params_total_b: 117.0
+    params_active_b: 5.1
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: 0.0
+    price_out_usd_per_mtok: 0.0
+    download_gb: null
+    hardware_note: "Groq hosted API on the free plan (no card); 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day as of 2026-12-27"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: gpt-oss-20b
+    display_name: GPT-OSS 20B
+    provider: groq
+    api_model_id: openai/gpt-oss-20b
+    ollama_tag: null
+    params_total_b: 21.0
+    params_active_b: 3.6
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: 0.0
+    price_out_usd_per_mtok: 0.0
+    download_gb: null
+    hardware_note: "Groq hosted API on the free plan (no card); 10 req/min, 100 req/day, 8K tokens/min, 200K tokens/day as of 2026-12-27"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: qwen3.5-9b
+    display_name: Qwen3.5-9B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: qwen3.5:9b
+    params_total_b: 9.7
+    params_active_b: null
+    context_tokens: 262144
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 5.0
+    hardware_note: "16 GB RAM minimum; 8 GB GPU or 16 GB unified memory recommended; CPU-only works but slower"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: qwen3-8b
+    display_name: Qwen3 8B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: qwen3:8b
+    params_total_b: 8.0
+    params_active_b: null
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 5.0
+    hardware_note: "16 GB RAM minimum; 8 GB GPU or 16 GB unified memory recommended; current pick for 8 GB cards"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: qwen2.5-7b
+    display_name: Qwen2.5 7B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: qwen2.5:7b
+    params_total_b: 7.6
+    params_active_b: null
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 4.7
+    hardware_note: "16 GB RAM minimum; 8 GB GPU or 16 GB unified memory recommended; strong JSON adherence at the 8 GB tier"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: mistral-nemo-12b
+    display_name: Mistral-Nemo 12B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: mistral-nemo:12b
+    params_total_b: 12.3
+    params_active_b: null
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 7.1
+    hardware_note: "16 GB RAM minimum; 8 GB GPU or 16 GB unified memory recommended; multilingual"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: gemma4-12b
+    display_name: Gemma 4 12B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: gemma4:12b
+    params_total_b: 12.0
+    params_active_b: null
+    context_tokens: 262144
+    tool_calling: true
+    structured_output: json_schema
+    licence: Apache-2.0
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 8.0
+    hardware_note: "16 GB RAM minimum; larger GPU or unified memory recommended for interactive use"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null
+
+  - id: llama3.1-8b
+    display_name: Llama 3.1 8B
+    provider: ollama
+    api_model_id: null
+    ollama_tag: llama3.1:8b
+    params_total_b: 8.0
+    params_active_b: null
+    context_tokens: 131072
+    tool_calling: true
+    structured_output: json_schema
+    licence: Llama 3.1 Community License
+    licence_commercial_use: true
+    price_in_usd_per_mtok: null
+    price_out_usd_per_mtok: null
+    download_gb: 4.9
+    hardware_note: "16 GB RAM minimum; 8 GB GPU or 16 GB unified memory recommended; compatibility baseline only"
+    tier: unverified
+    verified_on: null
+    gate_result: null
+    status: active
+    replacement_id: null

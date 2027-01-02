@@ -41,6 +41,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/taxrecon"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"registry/models.yaml" = "taxrecon/registry/models.yaml"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"

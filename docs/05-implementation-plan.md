@@ -1,6 +1,6 @@
 # TaxRecon — Implementation Plan and Progress Tracker
 
-**Status:** building — M0/P0 complete (2027-01-01), M1 complete, P2 next; engine-only Vercel demo live (living tracker) · **Plan version:** 1.1 (free-only hosted edition, ADR-0004/0005 revised, ADR-0014/0015 added) · **Last updated:** 2027-01-01
+**Status:** building — M0/P0 complete (2027-01-01), M1 complete, P2 in progress (P2-01 done); engine-only Vercel demo live (living tracker) · **Plan version:** 1.1 (free-only hosted edition, ADR-0004/0005 revised, ADR-0014/0015 added) · **Last updated:** 2027-01-02
 **Companion docs:** [`01-problem-landscape-and-differentiation.md`](./01-problem-landscape-and-differentiation.md) (problem, market) · [`02-architecture.md`](./02-architecture.md) (core architecture, ADR-0001–0003) · [`03-llm-providers-and-model-compatibility.md`](./03-llm-providers-and-model-compatibility.md) (models, key flow, gate) · [`04-deployment-and-editions.md`](./04-deployment-and-editions.md) (hosted demo and self-host editions)
 
 > This is the one document that records **where the build is**. Every task has an ID, a deliverable, an acceptance check and a status. Docs 01–04 say what the product is; this document says in what order it gets built, to what definition of done, and how it is deployed, rolled back and tracked.
@@ -1245,7 +1245,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | ID | Task | Deliverable | Done when | Est. | Status |
 |---|---|---|---|---|---|
-| P2-01 | Provider interface, registry loader, floor check | `llm/base.py`, `llm/registry.py`, `registry/models.yaml` (schema + candidates, tiers `unverified` until the gate), tests | registry validation test; floor check rejects < 7B, no tool calling, < 32K context, missing structured output | 1 | ☐ |
+| P2-01 | Provider interface, registry loader, floor check | `llm/base.py`, `llm/registry.py`, `registry/models.yaml` (schema + candidates, tiers `unverified` until the gate), tests | registry validation test; floor check rejects < 7B, no tool calling, < 32K context, missing structured output | 1 | ☑ (2027-01-02) `llm/base.py` (`LLMProvider` Protocol, `LLMRequest`/`LLMResponse`/`ChatMessage`/`ProviderHealth`/`LLMError`), `llm/registry.py` (validated loader, computed-tier enforcement, gate bars, retired replacement check, floor check ≥7B total / ≥3B active / ≥32K context / tool calling / structured output / commercial licence), `registry/models.yaml` (8 candidates: Groq GPT-OSS 120B + 20B, six Ollama local candidates, all `unverified`), 21 unit tests in `tests/unit/test_llm_registry.py` |
 | P2-02 | Key crypto and redaction | `llm/crypto.py` (AES-GCM under `TAXRECON_SECRET_KEY`), `key_hint` (last 4), `llm/redact.py` | round-trip test; wrong key fails cleanly; captured logs/errors contain no key; hint shows only the last 4 | 0.75 | ☐ |
 | P2-03 | Groq adapter | `llm/adapters/groq.py` (JSON-schema output, usage extraction, error mapping, daily-quota 429 detection → breaker until 00:00 UTC), `scripts/groq_canary.py` that also reports remaining free-plan limits from response headers when present | mocked tests for 401/403, 404, 429 + `Retry-After`, daily-quota 429, 5xx, timeout; canary passes when a key is provided in the environment (otherwise skipped) and records which free-plan models answered (GPT-OSS 120B / 20B, 2026-12-27) | 1 | ☐ |
 | P2-04 | OpenAI-compatible and Ollama adapters | `adapters/openai_compat.py`, `adapters/ollama.py`, SSRF guard helper | mocked chat + model-list tests; guard rejects public URLs in self-host unless allow-listed; loopback allowed | 1 | ☐ |
@@ -1405,9 +1405,9 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 | Phase | Milestone | Tasks | ☑ Done | ◐ In progress | ☐ Not started | Est. sessions |
 |---|---|---|---|---|---|---|
-| P0 Foundations and spike | M0 | 9 | 7 | 1 | 1 | 6.75 |
+| P0 Foundations and spike | M0 | 9 | 9 | 0 | 0 | 6.75 |
 | P1 Recon core | M1 | 10 | 10 | 0 | 0 | 11.25 |
-| P2 Model access layer | M2 | 8 | 0 | 0 | 8 | 7.5 |
+| P2 Model access layer | M2 | 8 | 1 | 0 | 7 | 7.5 |
 | P3 Compatibility gate | M3 | 5 | 0 | 0 | 5 | 3.5 |
 | P4 Exceptions, decisions, diagnosis | M4 | 7 | 0 | 0 | 7 | 6.5 |
 | P5 Act, approve, export | M5 | 4 | 0 | 0 | 4 | 3.5 |
@@ -1417,7 +1417,7 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 | P7 Packaging and self-host | M7 | 7 | 0 | 0 | 7 | 6.25 |
 | P8 Hosted deployment and go-live | M8 | 10 | 0 | 0 | 10 | 7.75 |
 | P9 After launch | M9 | 7 | 0 | 0 | 7 | 8.5 |
-| **Total** | | **89** | **17** | **1** | **71** | **84.25** |
+| **Total** | | **89** | **20** | **0** | **69** | **84.25** |
 
 **Delivery note (2026-12-29):** a focused **engine-only demo** is live at <https://taxrecon-gamma.vercel.app/> (static React SPA + one stateless Python Vercel Function). It ships reconciliation T0–T2 on CSV/XLSX purchase registers and GSTR-2B JSON, a synthetic October 2026 demo ledger, row-level explanations/flags, flagged-CSV and JSON exports, and read-only eval metrics. The live request path does **not** implement the Render/Neon/GHCR architecture in §2.1: it has no database connection, auth, persistence, AI diagnosis layer, hosted LLM key, or scheduled backup. In the repository, P1-01 through P1-09 are done and verified (migrations on fresh SQLite and Postgres 16; immutable snapshot store; GSTR-2B and register parsers with amendments and per-source aliases; §7.3 validation pipeline; T0–T3 matching with a DB-backed carry-forward lookup; the run service + DB job worker; bucket/exceptions exports; gold-v1 with the engine gate in CI), and P0-05/P0-07 close the gold-set negative-case coverage and the match-spike baseline (validator accept/reject tests; `GOLD SET OK` on the committed gold-v1; the key-normalised comparison baseline `evals/baseline/excel_key_normalised.py` with `evals/reports/baseline-comparison.json`: baseline 103/132 vs engine 132/132). CI runs the migration acceptance on Postgres and gates every push on gold-v1. The Vercel function remains stateless and does not connect to a database or the snapshot store. `uv.lock` carries the backend dependencies; P0-06/P0-09 and P2+ tasks still depend on the criteria in the tables above.
 
@@ -1429,20 +1429,22 @@ Twelve phases in build order. A phase starts when the previous phase's exit crit
 
 **Delivery note (2027-01-01) — P0-09 hosting spike:** the free-tier hosting assumptions are proven (full report: [`evals/reports/hosting-spike.md`](../evals/reports/hosting-spike.md)). A throwaway Render free image-backed web service (`taxrecon-spike`, Singapore) pulled two GHCR digests: pre-ready `5849fec…` (`/api/v1/health` 200, `/api/v1/ready` 404) and ready `dc64b9b…` promoted through the deploy hook with `imgURL=ghcr.io/jatinkumarsharma/taxrecon-spike@sha256:…` (deploy 17.5 s; `/api/v1/ready` 200 `{"status":"ok","db":"ok"}` against a throwaway Neon free Postgres 18 project with `0001_foundation` applied). Wake after ≥ 15 min idle to `/api/v1/ready` 200 took **31.09 s** (four 502s while booting, then 200; `/api/v1/health` 0.42 s after) — well inside the 2-minute target. Warm `/ready` 0.245–0.651 s. `pg_dump` 18 custom compressed schema dump: 27,177 bytes in 11.43 s cold, 11.26 s and 13.92 s warm. Private HF dataset `Happy5556/taxrecon-spike-backups`: 27 KB dump uploaded and committed in 3.7 s through the browser uploader (no `HF_TOKEN` on the operator machine yet; API path deferred to P8-01). Render Billing confirmed Hobby included **5 GB/month bandwidth** (21 MB used) and **750 instance-hours** (0.67 h used), no card on file — Q13/Q14 confirmed, ADR-0004/0015 confirmed without amendment, R17 retired. Code: `GET /api/v1/ready` Postgres-backed readiness endpoint + unit tests (`a04c194`); the temporary spike image workflow/Dockerfile were removed after the run; the Render service was deleted, while the Neon project and HF dataset remain for owner cleanup. Owner review corrections to P0-06 (commit `6e946b0`) are also green in CI (all four jobs); **M0/P0 is complete.**
 
+**Delivery note (2027-01-02) — P2-01 provider interface, registry, floor check:** `src/taxrecon/llm/base.py` defines the runtime-checkable `LLMProvider` Protocol (`complete`, `list_models`, `health`), plain dataclasses `ChatMessage`, `LLMRequest` (model, messages, json_schema, max_output_tokens, temperature, timeout_s, schema_name), `LLMResponse` (text, parsed, input/output tokens, finish_reason, latency_ms, raw), `ProviderHealth`, and `LLMError` (stable code, retryable, retry_after_s). `src/taxrecon/llm/registry.py` loads and validates `registry/models.yaml` (schema_version 1; **8 candidates**: Groq `gpt-oss-120b` / `gpt-oss-20b` and six Ollama local candidates — qwen3.5-9b, qwen3-8b, qwen2.5-7b, mistral-nemo-12b, gemma4-12b, llama3.1-8b — all `unverified` with null gate/verified_on; providers limited to the adapters implemented in P2: `groq`, `openai_compat`, `ollama`). The tier is computed from the floor (≥ 7B total, ≥ 3B active when set for MoE, ≥ 32K context, tool calling, `json_schema`/`json_object` structured output, commercial-use licence) and the gate record (bars: schema_valid ≥ 99%, accuracy ≥ 85%, abstain ≥ 80%, citation 100%); declared tier must match computed, `supported` requires a passing gate plus `verified_on`, `retired` requires an existing `replacement_id`, duplicate ids and malformed entries are rejected. `registry/models.yaml` is force-included in the wheel at `taxrecon/registry/models.yaml` with source-tree path resolution. `tests/unit/test_llm_registry.py` adds 21 tests for the interface, boundary floor checks, committed registry, tier/gate/retired rules, malformed entries and loader errors. Local: 21 new tests pass (25 with the architecture guards), ruff green.
+
 **Next 10 tasks in order of work**
 
 | Order | Task | Why now |
 |---|---|---|
-| 1 | P2-01 Provider interface, registry loader, floor check | Starts the model access layer after the P1 core; M0/P0 complete 2027-01-01 |
-| 2 | P2-02 Key crypto and redaction | Keys never in the clear |
-| 3 | P2-03 Groq adapter | First real model behind the registry gate |
-| 4 | P2-04 OpenAI-compatible and Ollama adapters | Self-host BYOK reach |
-| 5 | P2-05 Router: retries, breaker, budget, quota, ledger | Hard guarantees for model spend |
-| 6 | P2-06 AI settings API | Key management without exposure |
-| 7 | P2-07 Traces | agent_runs model and prompt hashing |
-| 8 | P2-08 Concurrency limiter and call caps | Bounded spend and concurrency |
-| 9 | P3-01 Diagnosis prompt v1 and output schema | First P3 gate artifact |
-| 10 | P3-02 Smoke-test runner | First end-to-end gate smoke check |
+| 1 | P2-02 Key crypto and redaction | Keys never in the clear; P2-01 provider interface + registry landed 2027-01-02 |
+| 2 | P2-03 Groq adapter | First real model behind the registry gate |
+| 3 | P2-04 OpenAI-compatible and Ollama adapters | Self-host BYOK reach |
+| 4 | P2-05 Router: retries, breaker, budget, quota, ledger | Hard guarantees for model spend |
+| 5 | P2-06 AI settings API | Key management without exposure |
+| 6 | P2-07 Traces | agent_runs model and prompt hashing |
+| 7 | P2-08 Concurrency limiter and call caps | Bounded spend and concurrency |
+| 8 | P3-01 Diagnosis prompt v1 and output schema | First P3 gate artifact |
+| 9 | P3-02 Smoke-test runner | First end-to-end gate smoke check |
+| 10 | P3-03 Gate runner and report | First gate report artifact |
 
 **Blocked or waiting on the owner (do not block other tasks on these)**
 
