@@ -48,6 +48,7 @@ from taxrecon.engine.report import (
     render_exceptions_csv,
     render_exceptions_xlsx,
 )
+from taxrecon.services.exceptions import apply_exception_store
 from taxrecon.services.snapshots import PERIOD_RE, SnapshotStore
 
 MAX_JOB_ATTEMPTS = 3
@@ -408,6 +409,10 @@ class RunService:
                 )
             )
 
+        exception_summary = apply_exception_store(
+            session, run, engine_by_id, result.outcomes, actor_id="recon_run"
+        )
+
         bucket_counts: dict[str, int] = {}
         tier_counts: dict[str, int] = {}
         for outcome in result.outcomes.values():
@@ -421,6 +426,7 @@ class RunService:
                 "register": len(lines_by_side["register"]),
                 "gstr2b": len(lines_by_side["gstr2b"]),
             },
+            "exceptions": exception_summary,
         }
 
     def _parse_snapshot(self, snapshot: Snapshot, content: bytes, max_rows: int) -> ParsedFile:

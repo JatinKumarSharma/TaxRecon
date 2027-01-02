@@ -221,7 +221,27 @@ def test_second_concurrent_run_conflicts_and_reruns_work(
     service.run_pending_jobs("worker-1")
     second_run = service.get_run(org_id, second["run_id"])
     assert second_run["status"] == "completed"
-    assert second_run["summary"] == service.get_run(org_id, first["run_id"])["summary"]
+    first_summary = service.get_run(org_id, first["run_id"])["summary"]
+    second_summary = second_run["summary"]
+    # Everything except the exception block is identical between re-runs;
+    # the exception store is idempotent - the first run opened the two
+    # exceptions, the re-run finds them already open with the same period
+    # and bumps nothing.
+    assert second_summary["bucket_counts"] == first_summary["bucket_counts"]
+    assert second_summary["tier_counts"] == first_summary["tier_counts"]
+    assert second_summary["lines"] == first_summary["lines"]
+    assert first_summary["exceptions"] == {
+        "created": 2,
+        "updated": 0,
+        "closed": 0,
+        "skipped_no_key": 0,
+    }
+    assert second_summary["exceptions"] == {
+        "created": 0,
+        "updated": 0,
+        "closed": 0,
+        "skipped_no_key": 0,
+    }
 
     with store.session_factory() as session:
         # Lines were rebuilt once, not duplicated by the second run.

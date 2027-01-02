@@ -351,10 +351,11 @@ class AgentRun(Base):
 
     ``org_id`` and ``guest_session_id`` are nullable so platform-key guest
     calls and maintainer gate runs can be traced. ``exception_id`` stays a
-    plain nullable column because the ``exceptions`` table arrives with P4-01;
-    it is indexed with ``org_id`` and ``created_at`` for the trace view.
-    ``prompt_hash`` is the SHA-256 of ``rendered_prompt`` exactly as stored and
-    sent; ``prompt_template``/``prompt_version`` name the versioned file.
+    plain nullable column (the ``exceptions`` table exists since P4-01); adding
+    a foreign key is deferred to the org-deletion (purge) design in P7 to keep
+    the append-only triggers and delete semantics simple. ``prompt_hash`` is
+    the SHA-256 of ``rendered_prompt`` exactly as stored and sent;
+    ``prompt_template``/``prompt_version`` name the versioned file.
     Rows are append-only: migration triggers reject UPDATE and DELETE.
     """
 
@@ -423,6 +424,128 @@ class ModelCheck(Base):
     gold_set_version: Mapped[str] = mapped_column(Text, nullable=False)
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     result_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+EXCEPTION_SIDES = ("register", "gstr2b")
+EXCEPTION_STATUSES = ("open", "diagnosed", "actioned", "closed")
+EXCEPTION_DIAGNOSIS_STATUSES = ("not_requested", "queued", "diagnosed", "failed")
+EXCEPTION_LABEL_SOURCES = ("deterministic", "agent", "human")
+EXCEPTION_RECOMMENDED_ACTIONS = ("claim", "defer", "chase", "reject_or_reverse")
+EXCEPTION_EVENT_TYPES = ("opened", "updated", "diagnosed", "overridden", "actioned", "closed")
+EXCEPTION_EVENT_ACTOR_TYPES = ("system", "user", "agent")
+
+
+class ExceptionRow(Base):
+    """One cross-month exception per (org, supplier GSTIN, invoice key).
+
+    Plan 05 §5 / doc 02 §6.3: keyed among non-closed rows by a partial unique
+    index, so a new exception opens after the previous one is closed. ``side``
+    records which document side opened the exception (register lines open,
+    2B lines under missing); it is kept stable on later sightings of the same
+    key and drives which later match closes the exception (a later 2B match
+    closes a register-side exception — ``matched_later_2b``). ``amount_paise``
+    tracks the register/2B line total from the last run that saw the exception.
+    Diagnosis/decision fields land with P4-03…P4-05.
+    """
+
+    __tablename__ = "exceptions"
+    __table_args__ = (
+        CheckConstraint("side IN ('register', 'gstr2b')", name="side"),
+        CheckConstraint("status IN ('open', 'diagnosed', 'actioned', 'closed')", name="status"),
+        CheckConstraint(
+            "diagnosis_status IN ('not_requested', 'queued', 'diagnosed', 'failed')",
+            name="diagnosis_status",
+        ),
+        CheckConstraint(
+            "label_source IS NULL OR label_source IN ('deterministic', 'agent', 'human')",
+            name="label_source",
+        ),
+        CheckConstraint(
+            "recommended_action IS NULL OR recommended_action IN "
+            "('claim', 'defer', 'chase', 'reject_or_reverse')",
+            name="recommended_action",
+        ),
+        Index(
+            "uq_exceptions_org_supplier_key_open",
+            "org_id",
+            "supplier_gstin",
+            "invoice_key",
+            unique=True,
+            sqlite_where=text("status <> 'closed'"),
+            postgresql_where=text("status <> 'closed'"),
+        ),
+        Index("ix_exceptions_org_status", "org_id", "status"),
+        Index("ix_exceptions_org_diagnosis_label", "org_id", "diagnosis_label"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    supplier_gstin: Mapped[str] = mapped_column(Text, nullable=False)
+    invoice_key: Mapped[str] = mapped_column(Text, nullable=False)
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    amount_paise: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    first_seen_period: Mapped[str] = mapped_column(String(7), nullable=False)
+    last_seen_period: Mapped[str] = mapped_column(String(7), nullable=False)
+    last_run_id: Mapped[str | None] = mapped_column(ForeignKey("recon_runs.id"), nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, default="open")
+    diagnosis_status: Mapped[str] = mapped_column(Text, nullable=False, default="not_requested")
+    diagnosis_label: Mapped[str | None] = mapped_column(Text, nullable=True)
+    diagnosis_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    label_source: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_ids_json: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    recommended_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision_notes_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    interest_exposure_paise: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    deadlines_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+
+class ExceptionEvent(Base):
+    """Timeline entry for one exception (plan 05 §5, P4-01).
+
+    Written insert-only by the service layer (never UPDATE/DELETE in code
+    paths): opened/updated/diagnosed/overridden/actioned/closed with a
+    JSON before/after diff of the fields that changed.
+    """
+
+    __tablename__ = "exception_events"
+    __table_args__ = (
+        CheckConstraint(
+            "event IN ('opened', 'updated', 'diagnosed', 'overridden', 'actioned', 'closed')",
+            name="event",
+        ),
+        CheckConstraint(
+            "actor_type IN ('system', 'user', 'agent')",
+            name="actor_type",
+        ),
+        Index(
+            "ix_exception_events_org_exception_created",
+            "org_id",
+            "exception_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    org_id: Mapped[str] = mapped_column(ForeignKey("orgs.id"), nullable=False)
+    exception_id: Mapped[str] = mapped_column(
+        ForeignKey("exceptions.id", ondelete="CASCADE"), nullable=False
+    )
+    event: Mapped[str] = mapped_column(Text, nullable=False)
+    before_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    after_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    actor_type: Mapped[str] = mapped_column(Text, nullable=False, default="system")
+    actor_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

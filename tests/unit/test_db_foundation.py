@@ -34,6 +34,8 @@ APP_TABLES = {
     "provider_configs",
     "agent_runs",
     "model_checks",
+    "exceptions",
+    "exception_events",
 }
 
 

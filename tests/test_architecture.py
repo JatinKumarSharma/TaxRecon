@@ -10,7 +10,15 @@ from sqlalchemy.sql.elements import UnaryExpression
 from taxrecon.db.models import Base
 
 # Tenant tables carry org_id NOT NULL and every index on them leads with org_id.
-TENANT_TABLES = {"snapshots", "invoice_lines", "recon_runs", "matches", "provider_configs"}
+TENANT_TABLES = {
+    "snapshots",
+    "invoice_lines",
+    "recon_runs",
+    "matches",
+    "provider_configs",
+    "exceptions",
+    "exception_events",
+}
 # jobs, usage_ledger, agent_runs and model_checks are the org-scoped tables
 # whose org_id is nullable (platform jobs; guest/platform-key usage/trace rows;
 # maintainer gate runs).
@@ -198,6 +206,96 @@ def test_foundation_tables_are_registered() -> None:
         "app_meta",
         "agent_runs",
         "model_checks",
+        "exceptions",
     }
     assert expected <= set(Base.metadata.tables)
     assert isinstance(Base.metadata, sa.MetaData)
+
+
+def test_exceptions_tables_match_plan() -> None:
+    table = Base.metadata.tables["exceptions"]
+    expected_columns = {
+        "org_id",
+        "supplier_gstin",
+        "invoice_key",
+        "side",
+        "amount_paise",
+        "first_seen_period",
+        "last_seen_period",
+        "last_run_id",
+        "status",
+        "diagnosis_status",
+        "diagnosis_label",
+        "diagnosis_confidence",
+        "label_source",
+        "evidence_ids_json",
+        "recommended_action",
+        "decision_notes_json",
+        "interest_exposure_paise",
+        "deadlines_json",
+        "closed_at",
+        "closed_reason",
+        "created_at",
+        "updated_at",
+    }
+    assert expected_columns <= {column.name for column in table.columns}
+    assert table.columns["org_id"].nullable is False
+    assert any(fk.target_fullname == "orgs.id" for fk in table.columns["org_id"].foreign_keys)
+    indexes = {index.name: index for index in table.indexes}
+    assert "uq_exceptions_org_supplier_key_open" in indexes
+    open_unique = indexes["uq_exceptions_org_supplier_key_open"]
+    assert open_unique.unique is True
+    assert [_expression_name(expr) for expr in open_unique.expressions] == [
+        "org_id",
+        "supplier_gstin",
+        "invoice_key",
+    ]
+    assert open_unique.dialect_options["sqlite"]["where"].text == "status <> 'closed'"
+    assert open_unique.dialect_options["postgresql"]["where"].text == "status <> 'closed'"
+    assert {"ix_exceptions_org_status", "ix_exceptions_org_diagnosis_label"} <= set(indexes)
+    checks = {
+        constraint.name: str(constraint.sqltext)
+        for constraint in table.constraints
+        if isinstance(constraint, sa.CheckConstraint)
+    }
+    assert "ck_exceptions_side" in checks and "register" in checks["ck_exceptions_side"]
+    assert "ck_exceptions_status" in checks and "closed" in checks["ck_exceptions_status"]
+    assert (
+        "ck_exceptions_diagnosis_status" in checks
+        and "not_requested" in checks["ck_exceptions_diagnosis_status"]
+    )
+    assert (
+        "ck_exceptions_label_source" in checks and "human" in checks["ck_exceptions_label_source"]
+    )
+    assert (
+        "ck_exceptions_recommended_action" in checks
+        and "reject_or_reverse" in checks["ck_exceptions_recommended_action"]
+    )
+
+    events = Base.metadata.tables["exception_events"]
+    event_columns = {
+        "org_id",
+        "exception_id",
+        "event",
+        "before_json",
+        "after_json",
+        "actor_type",
+        "actor_id",
+        "created_at",
+    }
+    assert event_columns <= {column.name for column in events.columns}
+    assert events.columns["org_id"].nullable is False
+    assert any(
+        fk.target_fullname == "exceptions.id" for fk in events.columns["exception_id"].foreign_keys
+    )
+    event_indexes = {index.name for index in events.indexes}
+    assert "ix_exception_events_org_exception_created" in event_indexes
+    event_checks = {
+        constraint.name: str(constraint.sqltext)
+        for constraint in events.constraints
+        if isinstance(constraint, sa.CheckConstraint)
+    }
+    assert (
+        "ck_exception_events_event" in event_checks
+        and "overridden" in event_checks["ck_exception_events_event"]
+    )
