@@ -93,6 +93,8 @@ def _snapshot(row: ExceptionRow) -> dict[str, Any]:
         "diagnosis_status": row.diagnosis_status,
         "label_source": row.label_source,
         "closed_reason": row.closed_reason,
+        "recommended_action": row.recommended_action,
+        "interest_exposure_paise": row.interest_exposure_paise,
     }
 
 

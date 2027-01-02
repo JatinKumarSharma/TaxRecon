@@ -465,7 +465,8 @@ class ExceptionRow(Base):
         ),
         CheckConstraint(
             "recommended_action IS NULL OR recommended_action IN "
-            "('claim', 'defer', 'chase', 'reject_or_reverse')",
+            "('claim', 'defer', 'chase', 'reject_or_reverse', "
+            "'manual_review', 'chase_supplier', 'do_not_claim', 'reverse_claim', 'reject_in_ims')",
             name="recommended_action",
         ),
         Index(

@@ -1,0 +1,129 @@
+# TaxRecon - decision layer legal parameters (plan 05 §8.1).
+#
+# VERIFIED 2027-01-02 against the primary sources listed below. These are
+# parameters, not constants hard-coded in Python: when a notification changes a
+# value, edit this file (with a new effective_date entry in the change log and
+# an update to the verification list) and ship a YAML change - never a code
+# change. Every consumer reads this file through rules/decision_params.py.
+#
+# NOT LEGAL OR TAX ADVICE. Taxes Recon is a reconciliation aid; the decision
+# card tells the preparer what the rules suggest for a specific exception.
+# Always verify against the CGST Act, 2017, the CGST Rules, 2017 and the latest
+# notifications/circulars - or consult a chartered accountant - before acting.
+#
+# ---------------------------------------------------------------------------
+# Verification checklist (sources, read 2027-01-02). A CA or tax counsel should
+# re-verify this list before any public demo of decision cards (plan 05 Q7).
+# ---------------------------------------------------------------------------
+# [1] Section 16(4), CGST Act 2017 - ITC time limit: earlier of 30th November
+#     following the end of the FY of the invoice/debit note or the date of
+#     filing the relevant annual return. Substituted w.e.f. 01-10-2022 by
+#     Section 9(b) of the Finance Act, 2022; before that the limit ran to the
+#     date of filing of the 3B for the September following FY end / annual
+#     return whichever earlier. Section 16(5) (inserted retrospectively w.e.f.
+#     01-07-2017 by Section 137 of the Finance (No. 2) Act, 2024) allows ITC
+#     for FY 2017-18 to FY 2024-25 stated in returns filed up to 30-11-2025;
+#     Section 16(6) (same Act) gives relief on revocation of cancellation
+#     (deemed effect 01-07-2017).
+#     Verified: ksmg.co / taxguru.in / CBIC taxinformation.cbic.gov.in
+#     (Section 16 repository page); ICAI and CBIC circulars confirm the wording.
+# [2] Section 50(3), CGST Act 2017 - interest on ITC wrongly availed AND
+#     utilised, at the rate notified (not exceeding 24%): 18% per annum,
+#     retrospective w.e.f. 01-07-2017 (Section 116, Finance Act, 2022).
+#     Notification No. 13/2017-Central Tax dated 28.06.2017 (originally 24%;
+#     reduced w.e.f. 01-07-2017 by Section 116 of the Finance Act, 2022; see
+#     also Notification No. 06/2022-Central Tax dated 26.12.2022).
+#     Rule 88B(3), CGST Rules - manner of calculating interest on ITC;
+#     Circular No. 192/12/2023-GST dated 27.07.2023 - clarification on the
+#     computation; interest runs from the date of utilisation to the date of
+#     reversal/payment.
+#     Verified: taxinformation.cbic.gov.in (Section 50, Rule 88B repositories);
+#     ICAI Chartered Accountant Journal; CBIC Handbook on Interest, Late Fee.
+# [3] Section 17(5), CGST Act 2017 - blocked credits: (a) motor vehicles for
+#     <=13 persons (incl. driver), exceptions: further supply, passenger
+#     transport, driving training; (ab) general insurance/servicing/repair of
+#     such vehicles; (b) food & beverages, outdoor catering, beauty/health/
+#     cosmetic services, leasing-renting-hiring motor vehicles (same
+#     exceptions), membership of a club, health & fitness centre;
+#     (c)/(d) works-contract & construction of immovable property (other than
+#     plant & machinery); (e) tax paid under composition; (g) goods/services
+#     for personal consumption; (h) goods lost, stolen, destroyed, written off
+#     or disposed of by way of gift or free samples; (i) tax paid under
+#     sections 74, 129, 130. Note on (h): Circular No. 92/11/2019-GST dated
+#     07.03.2019 - gifts/free samples distributed in the course of business
+#     may themselves be a supply (Schedule I); distribution is blocked for the
+#     recipient, not automatically for the supplier. Statutory exceptions
+#     inside 17(5) are NOT modelled (known limitation).
+#     Verified: taxinformation.cbic.gov.in (Section 17 repository); ksmg.co
+#     clause-by-clause guide; mhrera.com blocked-credit guide.
+# [4] GSTR-3B due date: 20th of the month following the month (monthly
+#     filers). QRMP quarterly filers: 22nd/24th of the month following the
+#     quarter (by state list). Rule 61(1), CGST Rules; CBIC return due-date
+#     notifications and the GST portal tutorial. The day count for interest
+#     (actual days / 365) has no statutory formula: it follows CBIC practice.
+#     Verified: tutorial.gst.gov.in (GSTR-3B user guide); CBIC notifications.
+# [5] Rule 88D, CGST Rules - Form DRC-01C (ITC available as per GSTR-2B vs
+#     claimed in GSTR-3B beyond threshold): intimation within 7 days the
+#     recipient must pay with interest or explain (reply DRC-01D); failure
+#     blocks the next GSTR-1/IFF (rule 59(6)). Inserted w.e.f. 04.08.2023 by
+#     Notification No. 38/2023-Central Tax dated 04.08.2023 (CGST (Second
+#     Amendment) Rules, 2023).
+#     Verified: taxinformation.cbic.gov.in (Rule 88D repository); CBIC/GSTN
+#     portal advisories; CBIC newsletters 2023.
+# [6] GST Invoice Management System (IMS): s.38, CGST Act 2017 + rule 60(6A),
+#     CGST Rules 2017, inserted w.e.f. 01.11.2024 by Notification No. 20/2024-
+#     Central Tax dated 08.10.2024 (CGST (Second Amendment) Rules, 2024); GSTN
+#     IMS advisories (14.10.2024; FAQ 17.10.2024); Circular No. 240/37/2024-
+#     GST dated 31.12.2024. Actions (accept/reject/keep pending) can be taken
+#     until filing of GSTR-3B for the month; a record with no action is
+#     DEEMED ACCEPTED at the time of GSTR-2B generation (GSTR-2B generated on
+#     the 14th). The 500-row bulk-action cap is a portal facility limit, not a
+#     statutory one.
+#     Verified: gstcouncil.gov.in (Circular No. 240/37/2024); tutorial.gst.gov.in
+#     (IMS FAQ + revised advisory); KCM Mehta / cleartax IMS guides.
+# [7] GST rate structure w.e.f. 22.09.2025 (56th GST Council, 03.09.2025): two
+#     slabs (5% merit, 18% standard) + 40% de-merit rate; 12%/28% slabs removed.
+#     Informational only - no decision depends on the slab; shown in UI copy.
+#     Verified: pib.gov.in (56th GST Council press release); 56th Council FAQ.
+#
+# Change log:
+# (none yet - initial verification 2027-01-02, plan 05 Q7)
+# ---------------------------------------------------------------------------
+
+params:
+  # 30 November following the end of the financial year of the invoice (FY
+  # runs 1 April - 31 March). Invoice dated FY 2026-27 -> cutoff 2027-11-30.
+  # A claim is expired when as_of_date > cutoff. Cutoff date exactly at
+  # 2027-11-30 is NOT expired (claim window includes that day).
+  # Source: [1] above.
+  s16_4_claim_cutoff: {kind: rule, value: s16_4}
+  # Retrospective relief note (informational copy only): for FY 2017-18 to
+  # FY 2024-25, claims stated in returns filed up to 30.11.2025 are deemed
+  # valid (Section 16(5)). No engine behaviour is derived from this.
+  # Source: [1] above.
+  s16_5_relief_note:
+    kind: informational
+    note: "FY 2017-18 to FY 2024-25 ITC stated in returns filed up to 30-11-2025 is protected (Section 16(5), CGST Act)."
+
+  # 18% per annum from the date of utilisation to the date of reversal.
+  # Source: [2] above.
+  s50_3_interest_rate_pct: 18.0
+  # Actual days / 365. Rule 88B prescribes no day-count convention; 365 days
+  # follows CBIC practice. Re-verify [2] before changing the basis.
+  interest_day_count: {numerator: actual_days, denominator: 365}
+
+  # 20th of the month following the month. Source: [4] above.
+  gstr3b_due_day: 20
+
+  # 7 days from the intimation. Source: [5] above.
+  drc01c_response_days: 7
+
+  # IMS bulk action cap - portal facility limit, not statutory. Source: [6].
+  ims_bulk_limit: 500
+
+  # ₹1 rounding tolerance, matching tolerance and the "immaterial
+  # difference" bar for value differences (plan 05 §7.4).
+  value_tolerance_paise: 100
+
+  # Informational copy only; no decision depends on the slab. Source: [7].
+  rate_rationalisation_note: "GST rates w.e.f. 22.09.2025: 5% merit, 18% standard, 40% de-merit (56th GST Council)."

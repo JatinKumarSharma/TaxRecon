@@ -91,6 +91,7 @@ class DiagnosisOutcome:
     citations_stripped: int = 0
     evidence_elements: int | None = None
     evidence_truncated: bool | None = None
+    decision: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         evidence: dict[str, Any] | None = None
@@ -112,6 +113,7 @@ class DiagnosisOutcome:
             "repaired": self.repaired,
             "citations_stripped": self.citations_stripped,
             "evidence": evidence,
+            "decision": self.decision,
         }
 
 

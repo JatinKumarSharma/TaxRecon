@@ -54,6 +54,7 @@ from taxrecon.llm.redact import register_secret
 from taxrecon.llm.registry import ModelRegistry, get_registry
 from taxrecon.llm.router import BillingMode, Caller, LLMRouter, Route, RouteTarget
 from taxrecon.llm.ssrf import HostResolver
+from taxrecon.rules.decision import compute_exception_decision
 from taxrecon.rules.diagnosis_prepass import (
     PrepassDecision,
     PrepassError,
@@ -447,6 +448,15 @@ class DiagnosisService:
 
     # ---------------------------------------------------------- persistence
 
+    def _apply_decision(self, session: Session, row: ExceptionRow) -> dict[str, Any]:
+        """Compute and persist the decision card for one exception."""
+        decision = compute_exception_decision(session, row)
+        row.recommended_action = decision.recommended_action
+        row.decision_notes_json = decision.notes_payload()
+        row.interest_exposure_paise = decision.interest_exposure_paise
+        row.deadlines_json = decision.deadlines
+        return decision.to_card()
+
     def _persist_deterministic(
         self,
         session: Session,
@@ -465,6 +475,7 @@ class DiagnosisService:
         row.label_source = "deterministic"
         row.evidence_ids_json = None
         row.updated_at = utcnow()
+        decision_card = self._apply_decision(session, row)
         record_event(
             session,
             org_id,
@@ -482,6 +493,7 @@ class DiagnosisService:
             source="deterministic",
             label=label,
             confidence=prepass.confidence,
+            decision=decision_card,
         )
 
     def _persist_agent_verdict(
@@ -545,6 +557,10 @@ class DiagnosisService:
                 valid_ids = []
                 reason = outcome.error_code
             row.updated_at = utcnow()
+            decision_card = self._apply_decision(session, row)
+            after = dict(after)
+            after["recommended_action"] = row.recommended_action
+            after["interest_exposure_paise"] = row.interest_exposure_paise
             record_agent_run(
                 session,
                 prompt=rendered,
@@ -582,4 +598,5 @@ class DiagnosisService:
             citations_stripped=outcome.citations_stripped,
             evidence_elements=elements,
             evidence_truncated=truncated,
+            decision=decision_card,
         )
